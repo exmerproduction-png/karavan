@@ -1438,7 +1438,7 @@ document.addEventListener('DOMContentLoaded',function(){
     renderCarousel();
     relayProbe();setInterval(relayProbe,120000);
 });
-window.addEventListener('beforeunload',function(){if(CU&&FB_DB){delete DB.presence[CU.id];try{fetch(KV+'/hb/'+CU.id+'.json?auth='+encodeURIComponent(fbTok||''),{method:'DELETE',keepalive:true}).catch(function(){})}catch(e){}}});
+window.addEventListener('beforeunload',function(){if(CU&&FB_DB){delete DB.presence[CU.id];try{fetch(KV+'/hb/'+CU.id+'.json?auth='+encodeURIComponent(FB_SECRET),{method:'DELETE',keepalive:true}).catch(function(){})}catch(e){}}});
 window.addEventListener('error',function(e){console.log('[КАРАВАН]',e&&e.message)});
 
 
