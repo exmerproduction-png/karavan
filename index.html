@@ -26,17 +26,16 @@ body{font-family:'Inter',sans-serif;background:linear-gradient(135deg,#e0f2fe,#b
 body.dark{background:linear-gradient(135deg,#020617,#0f172a,#1e1b4b)}
 body.dark::before{content:'';position:fixed;top:0;left:0;width:100%;height:100%;background-image:radial-gradient(2px 2px at 20% 30%,#fff,transparent),radial-gradient(1px 1px at 40% 70%,#fff,transparent),radial-gradient(2px 2px at 70% 40%,#fff,transparent),radial-gradient(1px 1px at 90% 80%,#fff,transparent);background-size:400px 400px;opacity:.4;pointer-events:none;z-index:0;animation:twinkle 8s ease-in-out infinite}
 @keyframes twinkle{0%,100%{opacity:.3}50%{opacity:.6}}
-#splash{position:fixed;inset:0;z-index:99999;background:linear-gradient(135deg,#e0f2fe,#bae6fd);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .5s;padding:30px;text-align:center}
-body.dark #splash{background:linear-gradient(135deg,#020617,#0f172a)}
+#splash{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:rgba(2,6,23,.38);backdrop-filter:blur(2px);transition:opacity .35s;padding:20px}
 #splash.hide{opacity:0;pointer-events:none}
-#splash img{width:170px;border-radius:18px;box-shadow:0 20px 50px rgba(2,132,199,.35);animation:logoFloat 3s ease-in-out infinite}
-#splash .sp-top{font-size:17px;font-weight:800;color:#0369a1;line-height:1.5;max-width:340px}
+#splash .sp-card{background:rgba(255,255,255,.97);border-radius:18px;padding:16px 24px;display:flex;flex-direction:column;align-items:center;gap:10px;box-shadow:0 14px 44px rgba(2,132,199,.28)}
+body.dark #splash .sp-card{background:rgba(10,17,32,.97);box-shadow:0 14px 44px rgba(0,0,0,.65)}
+#splash img{width:58px;border-radius:12px;animation:logoFloat 3s ease-in-out infinite}
+#splash .sp-top{font-size:13.5px;font-weight:800;color:#0369a1;white-space:nowrap}
 body.dark #splash .sp-top{color:#93c5fd}
-#splash .sp-load{width:190px;height:6px;border-radius:10px;background:rgba(59,130,246,.2);overflow:hidden}
+#splash .sp-load{width:150px;height:4px;border-radius:10px;background:rgba(59,130,246,.2);overflow:hidden}
 #splash .sp-load span{display:block;width:40%;height:100%;border-radius:10px;background:linear-gradient(90deg,var(--primary),var(--secondary));animation:loadBar 1.2s ease-in-out infinite}
 @keyframes loadBar{0%{transform:translateX(-100%)}100%{transform:translateX(450%)}}
-#splash .sp-bottom{font-size:12px;font-weight:600;color:#64748b;max-width:320px;line-height:1.5}
-body.dark #splash .sp-bottom{color:#94a3b8}
 @keyframes logoFloat{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-6px) rotate(3deg)}}
 .app{max-width:480px;margin:0 auto;background:var(--card);border-radius:32px;overflow:hidden;box-shadow:0 35px 60px -15px rgba(0,0,0,.3);position:relative;z-index:1}
 .header{background:var(--header-bg);color:var(--header-text);padding:24px 25px;text-align:center;position:relative;overflow:hidden}
@@ -330,7 +329,7 @@ body.dark #fxLayer{display:block}
 @keyframes fxMeteor{0%{opacity:0;transform:translate(0,0) rotate(-40deg)}4%{opacity:1}16%{opacity:0;transform:translate(-380px,320px) rotate(-40deg)}100%{opacity:0;transform:translate(-380px,320px) rotate(-40deg)}}
 .msg-media-load{font-size:12px;color:var(--text-secondary);padding:6px 2px}
 .pv-overlay{position:fixed;inset:0;background:rgba(5,8,16,.97);z-index:10000;display:flex;align-items:center;justify-content:center;touch-action:none}
-.pv-img{max-width:96vw;max-height:82vh;transform-origin:center center;transition:transform .15s ease-out;border-radius:8px;box-shadow:0 10px 60px rgba(0,0,0,.6)}
+.pv-img{max-width:96vw;max-height:82vh;transform-origin:center center;will-change:transform;border-radius:8px;box-shadow:0 10px 60px rgba(0,0,0,.6)}
 .pv-close{position:fixed;top:12px;right:14px;z-index:10001;width:44px;height:44px;border-radius:50%;border:1px solid #2a3a5f;background:rgba(14,22,40,.92);color:#fff;font-size:20px;cursor:pointer}
 .pv-cap{position:fixed;bottom:16px;left:0;right:0;text-align:center;color:#8fa3c8;font-size:12px;z-index:10001;pointer-events:none}
 @media(max-width:500px){body{padding:10px}.header h1{font-size:30px}.page{padding:16px}h2{font-size:18px}.form-row,.stats-grid,.feature-grid,.role-select{grid-template-columns:1fr}.toast-container,.notif-panel{left:10px;right:10px;width:auto}.calc{width:280px}}
@@ -379,7 +378,6 @@ body.dark .nav button.active{color:#fff}
 body.dark .empty-state-text{color:#9db0d0}
 body.dark .profile-uid{background:rgba(59,130,246,.12);color:#7dd3fc}
 body.dark footer{background:linear-gradient(135deg,#0a1120,#060a16)}
-body.dark #splash{background:radial-gradient(700px 400px at 70% 20%,rgba(59,130,246,.18),transparent 60%),linear-gradient(160deg,#04070f,#0a1120)}
 body.dark .role-option:not(.selected){background:#0a1322;border-color:#22345c}
 
 
@@ -392,12 +390,8 @@ body.dark .role-option:not(.selected){background:#0a1322;border-color:#22345c}
 <div id="muteOverlay"></div>
 
 
-<!-- ЗАДАЧА 1: новый текст заставки (верх + низ) -->
-<div id="splash">
-    <img src="https://static.tildacdn.com/tild3461-6461-4666-b138-653933353666/pic-01-tiny.png" alt="КАРАВАН" onerror="this.outerHTML='🐫'">
-    <div class="sp-top">Приложение karavanvoda.ru грузится, пожалуйста подождите</div>
-    <div class="sp-load"><span></span></div>
-    <div class="sp-bottom">Это займёт не больше пару секунд</div>
+<!-- v65: мини-плашка загрузки -->
+<div id="splash"><div class="sp-card"><img src="https://static.tildacdn.com/tild3461-6461-4666-b138-653933353666/pic-01-tiny.png" alt="КАРАВАН" onerror="this.outerHTML='🐫'"><div class="sp-top">Загрузка данных профиля...</div><div class="sp-load"><span></span></div></div></div>
 </div>
 
 
@@ -725,7 +719,7 @@ body.dark .role-option:not(.selected){background:#0a1322;border-color:#22345c}
 
     <footer>
         <p><strong>© 2023 КАРАВАН</strong></p>
-        <p style="margin-top:6px;opacity:.8">💧 Чистая вода — залог здоровья! · v64</p>
+        <p style="margin-top:6px;opacity:.8">💧 Чистая вода — залог здоровья! · v65</p>
     </footer>
 </div>
 
@@ -1356,7 +1350,7 @@ function ageOf(u){if(!u||!u.birthDate)return 0;var pr=String(u.birthDate).split(
 function photoOf(u){return (u&&u.photo)?u.photo:((u&&u.hasPhoto&&PHOTO_CACHE[u.uid])?PHOTO_CACHE[u.uid].d:null)}
 function avatarHtml(u){var ph=photoOf(u);return ph?'<img src="'+ph+'" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">':initialOf(u)}
 function avatarProcess(file,cb){var r=new FileReader();r.onload=function(ev){var img=new Image();img.onload=function(){var max=260,w=img.width,h=img.height,k=Math.min(1,max/Math.max(w,h));var cv=document.createElement('canvas');cv.width=Math.round(w*k);cv.height=Math.round(h*k);cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);cb(cv.toDataURL('image/jpeg',.72))};img.onerror=function(){toast('','Не удалось прочитать фото','error')};img.src=ev.target.result};r.readAsDataURL(file)}
-function avatarPick(){var inp=document.getElementById('avatarInput');if(!inp)return;inp.onchange=function(e){var f=e.target.files[0];if(!f||!CU)return;if(f.size>8*1024*1024){toast('','Файл слишком большой','error');return}toast('📷','Обрабатываю фото…','info');avatarProcess(f,function(d){if(d.length>120000){toast('','Фото слишком большое, выбери другое','error');return}CU.photo=d;var u=findUserById(CU.id);if(u)u.photo=d;CU._ts=Date.now();if(u)u._ts=CU._ts;lsSet('CU',JSON.stringify(CU));loadEdit();updateLoginStatus();cloudSave(function(){toast('📷','Фото профиля обновлено','success');renderPeople();});});inp.value=''};inp.click()}
+function avatarPick(){var inp=document.getElementById('avatarInput');if(!inp)return;inp.onchange=function(e){var f=e.target.files[0];if(!f||!CU)return;if(f.size>8*1024*1024){toast('','Файл слишком большой','error');return}toast('📷','Обрабатываю фото…','info');avatarProcess(f,function(d){if(d.length>120000){toast('','Фото слишком большое, выбери другое','error');return}CU.photo=d;var u=findUserById(CU.id);if(u)u.photo=d;CU._ts=Date.now();if(u)u._ts=CU._ts;lsSet('CU',JSON.stringify(CU));loadEdit();updateLoginStatus();refreshAll();cloudSave(function(){toast('📷','Фото профиля обновлено','success');refreshAll();});});inp.value=''};inp.click()}
 function safeStr(v){return(v==null)?'':(typeof v==='object'?JSON.stringify(v):String(v))}
 function escHtml(t){var d=document.createElement('div');d.textContent=t;return d.innerHTML}
 function normPhone(v){var d=String(v||'').replace(/\D/g,'');if(d.length===10)d='7'+d;else if(d.length===11&&d[0]==='8')d='7'+d.slice(1);else if(d.length===11&&d[0]==='7'){}else return null;return'+'+d}
@@ -1380,7 +1374,7 @@ function showSyncDiag(){var now=Date.now(),fbSt='нет данных',fbCh='—'
     var o=document.createElement('div');o.className='modal-overlay';o.id='diagOv';
     o.innerHTML='<div class="modal"><div class="modal-header"><span class="modal-title">🔍 Диагностика связи</span><button class="modal-close" onclick="this.closest(\'.modal-overlay\').remove()">✕</button></div>'
     +'<div style="text-align:left;font-size:13px;line-height:2.1;margin:12px 0;color:var(--text-secondary)">'
-    +'<div>Версия приложения: <b>v64</b></div>'
+    +'<div>Версия приложения: <b>v65</b></div>'
     +'<div>Вы: <b>'+who+'</b></div>'
     +'<div>Пользователей загружено: <b>'+(DB.users?DB.users.length:0)+'</b></div>'
     +'<div>Доступ к базе: <b>'+(fbTokMode==='secret'?'⚡ резервный (секрет) — без VPN':'основной (Google-token)')+'</b></div>'
@@ -1414,7 +1408,7 @@ function publishPresence(){
     .catch(function(){})
     .then(function(){cbPush(true);hbPagePut(v);tgPush();if(!hbOk){hbFailN++;mirrorPush(JSON.stringify(DB),false);if(hbFailN>=2&&fbTokMode!=='secret'&&FB_SECRET)fbSecretProbe().catch(function(){})}});
 }
-function updateOpenChat(){var ov=document.getElementById('chatOverlay');if(!ov||!CU)return;var pid=parseInt(ov.dataset.partner,10);if(!pid)return;var cid=getChatId(CU.id,pid);var msgs=(DB.chats||{})[cid]||[];var mb=document.getElementById('chatMsgs');if(!mb)return;msgs.forEach(function(m){if(m.toId===CU.id&&!m.read){m.read=true;CHAT_READ[m.id]=1}});chatReadSave();var sig=msgs.length+':'+msgs.map(function(m){return m.id+(m.read?'r':'u')+(m.media?'m':'')}).join('|');if(sig===ov._chatSig)return;var firstTime=!ov._chatSig;ov._chatSig=sig;var atBottom=firstTime||mb.scrollHeight-mb.scrollTop-mb.clientHeight<80;mb.innerHTML=renderMsgs(msgs);if(atBottom)mb.scrollTop=mb.scrollHeight;}
+function updateOpenChat(){var ov=document.getElementById('chatOverlay');if(!ov||!CU)return;var pid=parseInt(ov.dataset.partner,10);if(!pid)return;var cid=getChatId(CU.id,pid);var msgs=(DB.chats||{})[cid]||[];var mb=document.getElementById('chatMsgs');if(!mb)return;msgs.forEach(function(m){if(m.toId===CU.id&&!m.read){m.read=true;CHAT_READ[m.id]=1}});chatReadSave();var sig=msgs.length+':'+msgs.map(function(m){return m.id+(m.read?'r':'u')+(m.media?'m':'')}).join('|');if(sig===ov._chatSig)return;var firstTime=!ov._chatSig;ov._chatSig=sig;var atBottom=firstTime||mb.scrollHeight-mb.scrollTop-mb.clientHeight<80;mb.innerHTML=renderMsgs(msgs);if(atBottom)mb.scrollTop=mb.scrollHeight;var him=ov.querySelector('.modal-title img');if(him){var pu=photoOf(pid===CU.id?CU:findUserById(pid));if(pu&&him.src!==pu)him.src=pu;}}
 
 
 /* ================= СТАРТ ================= */
@@ -1427,7 +1421,7 @@ document.addEventListener('DOMContentLoaded',function(){
     fbAuthInit().catch(function(){}).then(function(){cloudLoad(function(){
         if(CU){var f=findUserById(CU.id);if(f){CU=f;lsSet('CU',JSON.stringify(CU));}}
         setTimeout(function(){if(CU)cloudSave()},8000);
-        setTimeout(function(){var s=document.getElementById('splash');if(s){s.classList.add('hide');setTimeout(function(){if(s.parentNode)s.parentNode.removeChild(s)},600)}},1500);
+        setTimeout(function(){var s=document.getElementById('splash');if(s){s.classList.add('hide');setTimeout(function(){if(s.parentNode)s.parentNode.removeChild(s)},600)}},250);
         refreshAll();startPolling();startRtLive();publishPresence();hbFetch();
         setInterval(function(){if(rtSrc&&lastRtEvt&&Date.now()-lastRtEvt>90000){try{rtSrc.close();if(rtSrc._hbsrc)rtSrc._hbsrc.close()}catch(e){}rtSrc=null;startRtLive()}},30000);
         setInterval(publishPresence,30000);
