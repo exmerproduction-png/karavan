@@ -724,7 +724,7 @@ body.dark .role-option:not(.selected){background:#0a1322;border-color:#22345c}
 
     <footer>
         <p><strong>© 2023 КАРАВАН</strong></p>
-        <p style="margin-top:6px;opacity:.8">💧 Чистая вода — залог здоровья! · v63</p>
+        <p style="margin-top:6px;opacity:.8">💧 Чистая вода — залог здоровья! · v64</p>
     </footer>
 </div>
 
@@ -1202,7 +1202,8 @@ function viewProfile(id){var u=findUserById(id);if(!u){toast('\ud83d\udc41','\u0
     closeViewProfile();document.body.insertAdjacentHTML('beforeend',h);}
 function closeViewProfile(){var w=document.getElementById('pvOverlay');if(w)w.remove();}
 function refreshCU(){if(!CU)return;var uu=findUserById(CU.id);if(uu&&uu!==CU){CU=uu;try{lsSet('CU',JSON.stringify(CU))}catch(e){}}} /* v54: роль/адрес обновляются на всех устройствах сразу */
-function applyRemote(f){try{if(f&&f.users&&Array.isArray(f.users)){var n2=f.users.filter(Boolean).length;if(n2>ucMax){ucMax=n2;lsSet('ucMax',''+ucMax);fetchT(KV+'/ucMax.json'+fbWriteSuffix(),{method:'PUT',headers:{'Content-Type':'text/plain'},body:JSON.stringify(ucMax)},8000).catch(function(){})}}}catch(e){} /* v63 */ var m=syncMerge(DB,f);if(JSON.stringify(m)!==JSON.stringify(DB)){DB=m;ensureCreator();refreshCU();refreshAll();}}
+function applyRemote(f){try{if(f&&f.users&&Array.isArray(f.users)){var n2=f.users.filter(Boolean).length;if(n2>ucMax){ucMax=n2;lsSet('ucMax',''+ucMax);fetchT(KV+'/ucMax.json'+fbWriteSuffix(),{method:'PUT',headers:{'Content-Type':'text/plain'},body:JSON.stringify(ucMax)},8000).catch(function(){})}}}catch(e){} /* v63 */ var m=syncMerge(DB,f);
+    try{if(m.users&&Array.isArray(m.users)&&m.users.length<ucMax){var nowIds={},bad=0;DB.users.forEach(function(u){nowIds[u.id]=1});m.users.forEach(function(u){if(!nowIds[u.id]&&!(DB._deleted&&DB._deleted['user:'+u.id]))bad++});if(!bad){ucMax=m.users.length;lsSet('ucMax',''+ucMax);fetchT(KV+'/ucMax.json'+fbWriteSuffix(),{method:'PUT',headers:{'Content-Type':'text/plain'},body:JSON.stringify(ucMax)},8000).catch(function(){})}}}catch(e){} /* v64: легитимное уменьшение списка (все убранные в tombstone) опускает водяной знак */if(JSON.stringify(m)!==JSON.stringify(DB)){DB=m;ensureCreator();refreshCU();refreshAll();}}
 var pollTick=0,fbLastOk=0,fbWarned=false,pollBusy=false,lastPollMs=0,lastPingMs=0; /* v62: ping (только mt-read), lastPollMs = длительность всего цикла */
 var ucMax=+(lsGet('ucMax')||0)||0,ucRe=0; /* v63: watermark — глобальный рекорд числа пользователей */
 function pollOnce(){
@@ -1378,7 +1379,7 @@ function showSyncDiag(){var now=Date.now(),fbSt='нет данных',fbCh='—'
     var o=document.createElement('div');o.className='modal-overlay';o.id='diagOv';
     o.innerHTML='<div class="modal"><div class="modal-header"><span class="modal-title">🔍 Диагностика связи</span><button class="modal-close" onclick="this.closest(\'.modal-overlay\').remove()">✕</button></div>'
     +'<div style="text-align:left;font-size:13px;line-height:2.1;margin:12px 0;color:var(--text-secondary)">'
-    +'<div>Версия приложения: <b>v63</b></div>'
+    +'<div>Версия приложения: <b>v64</b></div>'
     +'<div>Вы: <b>'+who+'</b></div>'
     +'<div>Пользователей загружено: <b>'+(DB.users?DB.users.length:0)+'</b></div>'
     +'<div>Доступ к базе: <b>'+(fbTokMode==='secret'?'⚡ резервный (секрет) — без VPN':'основной (Google-token)')+'</b></div>'
