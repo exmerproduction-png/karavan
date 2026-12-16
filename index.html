@@ -721,7 +721,7 @@ body.dark .role-option:not(.selected){background:#0a1322;border-color:#22345c}
 
     <footer>
         <p><strong>© 2023 КАРАВАН</strong></p>
-        <p style="margin-top:6px;opacity:.8">💧 Чистая вода — залог здоровья! · v66</p>
+        <p style="margin-top:6px;opacity:.8">💧 Чистая вода — залог здоровья! · v67</p>
     </footer>
 </div>
 
@@ -1376,7 +1376,7 @@ function diagProbe(){var o=document.getElementById('diagOv');if(o)o.remove();toa
     var o=document.createElement('div');o.className='modal-overlay';o.id='diagOv';
     o.innerHTML='<div class="modal"><div class="modal-header"><span class="modal-title">🔍 Диагностика связи</span><button class="modal-close" onclick="this.closest(\'.modal-overlay\').remove()">✕</button></div>'
     +'<div style="text-align:left;font-size:13px;line-height:2.1;margin:12px 0;color:var(--text-secondary)">'
-    +'<div>Версия приложения: <b>v66</b></div>'
+    +'<div>Версия приложения: <b>v67</b></div>'
     +'<div>Вы: <b>'+who+'</b></div>'
     +'<div>Пользователей загружено: <b>'+(DB.users?DB.users.length:0)+'</b></div>'
     +'<div>Доступ к базе: <b>'+(fbTokMode==='secret'?'⚡ резервный (секрет) — без VPN':'основной (Google-token)')+'</b></div>'
@@ -1424,7 +1424,7 @@ document.addEventListener('DOMContentLoaded',function(){
         if(CU){var f=findUserById(CU.id);if(f){CU=f;lsSet('CU',JSON.stringify(CU));}}
         setTimeout(function(){if(CU)cloudSave()},8000);
         setTimeout(function(){var s=document.getElementById('splash');if(s){s.classList.add('hide');setTimeout(function(){if(s.parentNode)s.parentNode.removeChild(s)},600)}},250);spDone=1;
-        refreshAll();startPolling();startRtLive();publishPresence();hbFetch();
+        refreshAll();startPolling();startRtLive();publishPresence();hbFetch();setOnlinePill();if(!saving&&!pollBusy)pollOnce();
         setInterval(function(){if(rtSrc&&lastRtEvt&&Date.now()-lastRtEvt>90000){try{rtSrc.close();if(rtSrc._hbsrc)rtSrc._hbsrc.close()}catch(e){}rtSrc=null;startRtLive()}},30000);
         setInterval(publishPresence,30000);
         window.addEventListener('focus',function(){if(CU){publishPresence();if(!saving&&!pollBusy)pollOnce()}});document.addEventListener('visibilitychange',function(){if(!document.hidden&&CU){publishPresence();if(!saving&&!pollBusy)pollOnce()}});
