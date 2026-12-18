@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Корзина и оформление заказа — КАРАВАН</title>
+<meta name="description" content="Оформление заказа воды КАРАВАН с доставкой по Дербенту. Промокоды, интервалы доставки, оплата при получении.">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="hd"><div class="in">
+  <a class="logo" href="index.html">КАРАВАН</a>
+  <nav>
+    <a href="index.html">Главная</a>
+    <a href="catalog.html">Каталог</a>
+    <a href="akcii.html">Акции</a>
+    <a href="dostavka.html">Доставка</a>
+    <a href="about.html">О нас</a>
+    <a href="contacts.html">Контакты</a>
+  </nav>
+  <a class="cart-btn" href="cart.html">🛒<i id="cartN" style="display:none">0</i></a>
+</div></header>
+
+<section class="phead"><div class="container">
+  <h1>Корзина</h1>
+  <p>Заказ сразу попадает к нам — как из приложения</p>
+</div></section>
+
+<section class="sec"><div class="container">
+  <div id="cartDone" style="display:none"></div>
+  <div id="cartBox"></div>
+  <br>
+  <form class="form card" id="orderForm" style="display:none" onsubmit="submitOrder(event)">
+    <h2 style="margin-bottom:2px">Оформление заказа</h2>
+    <p style="color:var(--mut);font-size:13px;margin-bottom:4px">Мы позвоним для подтверждения</p>
+
+    <div class="frow">
+      <div><label>Ваше имя *</label><input name="name" required placeholder="Имя"></div>
+      <div><label>Телефон *</label><input name="phone" required type="tel" placeholder="+7 ___ ___-__-__"></div>
+    </div>
+    <div class="frow">
+      <div><label>Улица *</label><input name="street" required placeholder="Улица"></div>
+      <div><label>Дом *</label><input name="house" required placeholder="Дом"></div>
+    </div>
+    <div class="frow">
+      <div><label>Квартира *</label><input name="apartment" required placeholder="Квартира"></div>
+      <div><label>Подъезд</label><input name="entrance" placeholder="Подъезд"></div>
+    </div>
+    <div class="frow">
+      <div><label>Этаж *</label><input name="floor" required type="number" min="1" value="1"></div>
+      <div><label>Код домофона</label><input name="doorcode" placeholder="Код"></div>
+    </div>
+    <div><label>Когда привезти</label>
+      <select name="dtime">
+        <option value="asap">Как можно скорее</option>
+        <option value="morning">9:00–12:00</option>
+        <option value="afternoon">12:00–15:00</option>
+        <option value="evening">15:00–17:00</option>
+      </select></div>
+    <div><label>Способ оплаты</label>
+      <div style="display:flex;gap:14px;margin-top:6px">
+        <label style="font-weight:600;color:var(--text)"><input type="radio" name="pay" value="cash" checked style="width:auto;margin-right:6px">💵 Наличными курьеру</label>
+        <label style="font-weight:600;color:var(--text)"><input type="radio" name="pay" value="card" style="width:auto;margin-right:6px">💳 Картой курьеру</label>
+      </div></div>
+    <div><label>Промокод</label>
+      <div class="promo-row">
+        <input name="promo" id="promoCode" placeholder="Например, SUPERCODE" autocomplete="off">
+        <button class="btn ghost" type="button" onclick="applyPromo()">Применить</button>
+      </div>
+      <div id="promoMsg" style="margin-top:6px"></div></div>
+    <div><label>Комментарий</label><textarea name="comment" rows="2" placeholder="Например: позвонить за 15 минут"></textarea></div>
+
+    <div id="sumBox" style="border-top:1px solid var(--border);padding-top:10px"></div>
+
+    <button class="btn ok big" type="submit">✅ Оформить заказ</button>
+    <button class="btn gray" type="button" onclick="cartClear()">Очистить корзину</button>
+  </form>
+</div></section>
+
+<footer class="ft"><div class="container">
+  <div class="cols">
+    <div><b>КАРАВАН</b>Доставка чистой воды<br>по Дербенту</div>
+    <div><b>Разделы</b><a href="catalog.html">Каталог</a><a href="akcii.html">Акции</a><a href="dostavka.html">Доставка</a></div>
+    <div><b>Контакты</b><a href="tel:+79634296614">📞 +7 963 429-66-14</a><a href="contacts.html">Все контакты</a></div>
+  </div>
+  <div class="copy">© 2026 «КАРАВАН» · Дербент</div>
+</div></footer>
+
+<script>
+function renderCart(){
+  var wrap=document.getElementById('cartBox'); if(!wrap) return;
+  var entries=cartEntries();
+  if(!entries.length){
+    wrap.innerHTML='<div class="empty">🛒 Корзина пуста<br><br><a class="btn" href="catalog.html">Перейти в каталог</a></div>';
+    var f2=document.getElementById('orderForm'); if(f2) f2.style.display='none';
+    var tt2=document.getElementById('sumBox'); if(tt2) tt2.innerHTML='';
+    return;
+  }
+  var rows=entries.map(function(e){
+    var id=e.p.id;
+    return '<tr><td>'+(e.p.img?'<img class="pimg" src="'+e.p.img+'" alt="">':'')+'<b>'+e.p.name+'</b></td>'+
+      '<td><span class="qty"><button type="button" onclick="cartDec(\''+id+'\')">−</button><b>'+e.q+'</b><button type="button" onclick="cartAdd(\''+id+'\')">+</button></span></td>'+
+      '<td class="price">'+fmt(effPrice(e.p)*e.q)+'</td>'+
+      '<td><button type="button" class="btn gray" style="padding:8px 12px;font-size:13px" onclick="cartDel(\''+id+'\')">✕</button></td></tr>';
+  }).join('');
+  wrap.innerHTML='<table class="tbl"><thead><tr><th>Товар</th><th>Кол-во</th><th>Сумма</th><th></th></tr></thead><tbody>'+rows+'</tbody></table>';
+  var f=document.getElementById('orderForm'); if(f) f.style.display='grid';
+  updateSum();
+}
+function updateSum(){
+  var box=document.getElementById('sumBox'); if(!box) return;
+  var f=document.getElementById('orderForm');
+  var c=calcOrder(f?parseInt(f.floor.value,10)||1:1);
+  box.innerHTML=
+    '<div class="sumline"><span>Товары</span><b>'+fmt(c.sub)+'</b></div>'+
+    (c.floorSurcharge?'<div class="sumline"><span>Подъём на этаж (выше 2-го, '+c.bottles+' бут.)</span><b>'+fmt(c.floorSurcharge)+'</b></div>':'')+
+    (c.discount?'<div class="sumline" style="color:var(--success)"><span>Скидка (промокод)</span><b style="color:var(--success)">−'+fmt(c.discount)+'</b></div>':'')+
+    '<div class="sumline" style="font-size:17px"><span>Итого</span><span class="total-row">'+fmt(c.total)+'</span></div>'+
+    (c.bottles?'<div class="sumline" style="color:var(--gold)"><span>Бонусов за доставку</span><b style="color:var(--gold)">+'+(c.bottles*5)+'</b></div>':'');
+}
+window.rerender=renderCart;
+window.pageInit=function(){
+  renderCart();
+  var f=document.getElementById('orderForm');
+  if(f) f.addEventListener('input', updateSum);
+};
+</script>
+<script src="js/shop.js"></script>
+</body>
+</html>
