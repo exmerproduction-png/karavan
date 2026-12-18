@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Корзина и оформление заказа — КАРАВАН</title>
+<meta name="description" content="Корзина и оформление заказа воды КАРАВАН с доставкой по Дербенту.">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="hd"><div class="in">
+  <a class="logo" href="index.html">КАРАВАН<span>ВОДА</span></a>
+  <nav>
+    <a href="index.html">Главная</a>
+    <a href="catalog.html">Каталог</a>
+    <a href="akcii.html">Акции</a>
+    <a href="dostavka.html">Доставка</a>
+    <a href="about.html">О нас</a>
+    <a href="contacts.html">Контакты</a>
+  </nav>
+  <a class="cart-btn" href="cart.html">🛒 Корзина<i id="cartN" style="display:none">0</i></a>
+</div></header>
+
+<section class="phead"><div class="container">
+  <h1>Корзина</h1>
+  <p>Проверьте заказ и укажите адрес доставки</p>
+</div></section>
+
+<section class="sec"><div class="container">
+  <div id="cartDone" style="display:none"></div>
+  <div id="cartBox"></div>
+  <br>
+  <form class="form card" id="orderForm" style="display:none" onsubmit="submitOrder(event)">
+    <h2 style="margin-bottom:4px">Оформление заказа</h2>
+    <div><label>Ваше имя *</label><input name="name" required placeholder="Имя"></div>
+    <div><label>Телефон *</label><input name="phone" required type="tel" placeholder="+7 ___ ___-__-__"></div>
+    <div><label>Адрес доставки *</label><input name="addr" required placeholder="Улица, дом, квартира"></div>
+    <div><label>Когда привезти</label>
+      <select name="when">
+        <option>Сегодня, как можно быстрее</option>
+        <option>Сегодня, к определённому времени</option>
+        <option>Завтра</option>
+      </select></div>
+    <div><label>Комментарий</label><textarea name="comment" rows="2" placeholder="Например: позвонить за 15 минут, код домофона 1234"></textarea></div>
+    <button class="btn ok big" type="submit">✅ Оформить заказ</button>
+    <button class="btn gray" type="button" onclick="cartClear()">Очистить корзину</button>
+  </form>
+</div></section>
+
+<footer class="ft"><div class="container">
+  <div class="cols">
+    <div><b>КАРАВАН</b>Чистая питьевая вода<br>с доставкой по Дербенту</div>
+    <div><b>Разделы</b><a href="catalog.html">Каталог</a><a href="akcii.html">Акции</a><a href="dostavka.html">Доставка</a></div>
+    <div><b>Контакты</b><a href="contacts.html">📞 +7 900 000-00-00</a><a href="contacts.html">📍 г. Дербент</a></div>
+  </div>
+  <div class="copy">© 2026 «КАРАВАН» · karavanvoda.ru · Прототип витрины</div>
+</div></footer>
+
+<script src="js/shop.js"></script>
+</body>
+</html>
