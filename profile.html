@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Профиль — КАРАВАН | Вход и регистрация</title>
+<meta name="description" content="Профиль КАРАВАН: вход по номеру телефона, история заказов на любом устройстве, сохранённые адреса доставки.">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="hd"><div class="in">
+  <a class="logo" href="index.html">КАРАВАН</a>
+  <nav>
+    <a href="index.html">Главная</a>
+    <a href="catalog.html">Каталог</a>
+    <a href="akcii.html">Акции</a>
+    <a href="dostavka.html">Доставка</a>
+    <a href="about.html">О нас</a>
+    <a href="contacts.html">Контакты</a>
+    <a href="orders.html">Мои заказы</a>
+    <a class="on" href="profile.html">Профиль</a>
+  </nav>
+  <a class="cart-btn" href="cart.html">🛒<i id="cartN" style="display:none">0</i></a>
+</div></header>
+
+<section class="phead"><div class="container">
+  <h1>Профиль</h1>
+  <p>История заказов и адреса — на любом устройстве</p>
+</div></section>
+
+<section class="sec"><div class="container">
+  <div id="authBox" style="display:none">
+    <div class="grid g2">
+      <form class="form card" id="loginForm" onsubmit="doLogin(event)">
+        <h2 style="margin-bottom:10px">🔐 Вход</h2>
+        <div><label>Телефон *</label><input name="phone" required type="tel" placeholder="+7 ___ ___-__-__"></div>
+        <div><label>Пароль *</label><input name="pass" required type="password" placeholder="Пароль"></div>
+        <div id="loginMsg" style="min-height:18px"></div>
+        <button class="btn ok big" type="submit">Войти</button>
+        <p style="color:var(--mut);font-size:13px;margin-top:10px">Нет профиля? Зарегистрируйтесь справа — это минута.</p>
+      </form>
+      <form class="form card" id="regForm" onsubmit="doReg(event)">
+        <h2 style="margin-bottom:10px">✨ Регистрация</h2>
+        <div><label>Ваше имя *</label><input name="name" required placeholder="Имя"></div>
+        <div><label>Телефон *</label><input name="phone" required type="tel" placeholder="+7 ___ ___-__-__"></div>
+        <div><label>Пароль *</label><input name="pass" required type="password" minlength="4" placeholder="Минимум 4 символа"></div>
+        <div id="regMsg" style="min-height:18px"></div>
+        <button class="btn big" type="submit">Создать профиль</button>
+        <p style="color:var(--mut);font-size:13px;margin-top:10px">После регистрации адреса и заказы сохраняются в профиле — зайдите с любого устройства.</p>
+      </form>
+    </div>
+  </div>
+
+  <div id="userBox" style="display:none">
+    <div class="grid g2">
+      <div class="card">
+        <h2 style="margin-bottom:10px">👤 Мой профиль</h2>
+        <p style="font-size:20px;font-weight:900" id="uName"></p>
+        <p style="color:var(--mut)" id="uPhone"></p>
+        <p style="color:var(--mut);font-size:13px;margin-top:6px" id="uSince"></p>
+        <br>
+        <a class="btn" href="orders.html">📦 Мои заказы</a>
+        <a class="btn ghost" href="catalog.html">Каталог</a>
+        <br><br>
+        <button class="btn gray" type="button" onclick="doLogout()">Выйти</button>
+      </div>
+      <div class="card">
+        <h2 style="margin-bottom:10px">📍 Мои адреса</h2>
+        <div id="addrList" style="color:var(--mut)"></div>
+        <br>
+        <form class="form" id="addrForm" onsubmit="doAddAddr(event)" style="display:grid;gap:10px">
+          <div class="frow">
+            <div><label>Улица</label><input name="street" required placeholder="Улица"></div>
+            <div><label>Дом</label><input name="house" required placeholder="Дом"></div>
+          </div>
+          <div class="frow">
+            <div><label>Квартира</label><input name="apartment" placeholder="Кв."></div>
+            <div><label>Этаж</label><input name="floor" type="number" min="1" value="1"></div>
+          </div>
+          <button class="btn" type="submit" style="width:100%;text-align:center">＋ Добавить адрес</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div></section>
+
+<footer class="ft"><div class="container">
+  <div class="cols">
+    <div><b>КАРАВАН</b>Доставка чистой воды<br>по Дербенту</div>
+    <div><b>Разделы</b><a href="catalog.html">Каталог</a><a href="akcii.html">Акции</a><a href="dostavka.html">Доставка</a><a href="orders.html">Мои заказы</a></div>
+    <div><b>Контакты</b><a href="tel:+79640053282">📞 Диспетчер 3282</a><a href="contacts.html">Все контакты</a></div>
+  </div>
+  <div class="copy">© 2026 «КАРАВАН» · Дербент</div>
+</div></footer>
+
+<script>
+function msg(id, text, ok){
+  var el=document.getElementById(id); if(!el) return;
+  el.style.color=ok?'var(--success)':'#f87171';
+  el.textContent=text||'';
+}
+function doLogin(ev){
+  ev.preventDefault();
+  var f=ev.target, b=f.querySelector('button[type=submit]');
+  msg('loginMsg',''); if(b){b.disabled=true;b.textContent='Входим…'}
+  wuLogin(f.phone.value, f.pass.value).then(function(p){
+    location.reload();
+  }).catch(function(e){ msg('loginMsg', typeof e==='string'?e:'Ошибка входа'); if(b){b.disabled=false;b.textContent='Войти'} });
+}
+function doReg(ev){
+  ev.preventDefault();
+  var f=ev.target, b=f.querySelector('button[type=submit]');
+  msg('regMsg',''); if(b){b.disabled=true;b.textContent='Создаём…'}
+  wuRegister(f.name.value, f.phone.value, f.pass.value).then(function(){
+    location.reload();
+  }).catch(function(e){ msg('regMsg', typeof e==='string'?e:'Ошибка регистрации'); if(b){b.disabled=false;b.textContent='Создать профиль'} });
+}
+function doLogout(){ wuLogout(); location.reload(); }
+function doAddAddr(ev){
+  ev.preventDefault();
+  var f=ev.target, b=f.querySelector('button[type=submit]');
+  if(b){b.disabled=true}
+  var addr={street:f.street.value.trim(), house:f.house.value.trim(), apartment:f.apartment.value.trim(),
+            entrance:'', floor:f.floor.value||'1', doorCode:'', quarter:''};
+  wuSaveAddr(addr).then(function(){
+    f.reset(); if(b){b.disabled=false}
+    loadProfile();
+  }).catch(function(){ if(b){b.disabled=false} msg('regMsg','Не удалось сохранить адрес') });
+}
+function loadProfile(){
+  var s=wuSess();
+  var authB=document.getElementById('authBox'), userB=document.getElementById('userBox');
+  if(!s){ authB.style.display='block'; userB.style.display='none'; return }
+  authB.style.display='none'; userB.style.display='block';
+  document.getElementById('uName').textContent=s.name||'';
+  document.getElementById('uPhone').textContent='+7 '+s.phone.slice(1,4)+' '+s.phone.slice(4,7)+'-'+s.phone.slice(7,9)+'-'+s.phone.slice(9);
+  wuFetch(s.phone).then(function(p){
+    var d=p.createdAt?new Date(p.createdAt):null;
+    document.getElementById('uSince').textContent=d?('С нами с '+d.toLocaleDateString('ru-RU')):'';
+    var list=document.getElementById('addrList');
+    var a=(p.addrs||[]);
+    list.innerHTML=a.length?a.map(function(ad){
+      return '<p style="margin:6px 0">📍 '+[ad.street,ad.house,ad.apartment?('кв. '+ad.apartment):'',ad.floor?('эт. '+ad.floor):''].filter(Boolean).join(', ')+'</p>';
+    }).join(''):'<p>Адресов пока нет — добавьте первый или просто оформите заказ, адрес сохранится сам.</p>';
+  }).catch(function(){});
+}
+window.pageInit=function(){ loadProfile(); };
+</script>
+<script src="js/shop.js"></script>
+</body>
+</html>

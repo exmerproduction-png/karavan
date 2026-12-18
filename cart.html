@@ -19,6 +19,7 @@
     <a href="about.html">О нас</a>
     <a href="contacts.html">Контакты</a>
     <a href="orders.html">Мои заказы</a>
+    <a href="profile.html">Профиль</a>
   </nav>
   <a class="cart-btn" href="cart.html">🛒<i id="cartN" style="display:none">0</i></a>
 </div></header>
@@ -129,6 +130,21 @@ window.pageInit=function(){
     var nm=localStorage.getItem('kv_web_name'), ph=localStorage.getItem('kv_web_phone'), ad=getSavedAddr();
     if(nm && !(f.elements.name.value||'').length) f.elements.name.value=nm;
     if(ph && !(f.elements.phone.value||'').length) f.elements.phone.value=ph;
+    /* профиль: имя, телефон и адрес из базы (работает на любом устройстве) */
+    if(wuSess()){
+      wuFetch(wuSess().phone).then(function(p){
+        if(p.name && !(f.elements.name.value||'').length) f.elements.name.value=p.name;
+        if(p.phone && !(f.elements.phone.value||'').length) f.elements.phone.value='+7 '+p.phone.slice(1,4)+' '+p.phone.slice(4,7)+'-'+p.phone.slice(7,9)+'-'+p.phone.slice(9);
+        var a=(p.addrs||[])[0];
+        if(a){
+          if(a.street && !(f.elements.street.value||'').length) f.elements.street.value=a.street||'';
+          if(a.house && !(f.elements.house.value||'').length) f.elements.house.value=a.house||'';
+          if(a.apartment && !(f.elements.apartment.value||'').length) f.elements.apartment.value=a.apartment||'';
+          if(a.entrance && !(f.elements.entrance.value||'').length) f.elements.entrance.value=a.entrance||'';
+          if(a.doorCode && !(f.elements.doorcode.value||'').length) f.elements.doorcode.value=a.doorCode||'';
+        }
+      }).catch(function(){});
+    }
     if(ad){
       if(ad.street && !f.street.value) f.street.value=ad.street||'';
       if(ad.house && !f.house.value) f.house.value=ad.house||'';
