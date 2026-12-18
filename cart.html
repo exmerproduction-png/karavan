@@ -83,7 +83,7 @@
   <div class="cols">
     <div><b>КАРАВАН</b>Доставка чистой воды<br>по Дербенту</div>
     <div><b>Разделы</b><a href="catalog.html">Каталог</a><a href="akcii.html">Акции</a><a href="dostavka.html">Доставка</a></div>
-    <div><b>Контакты</b><a href="tel:+79640053282">📞 8 (964) 005-32-82</a><a href="contacts.html">Все контакты</a></div>
+    <div><b>Контакты</b><a href="tel:+79640053282">📞 Диспетчер 3282</a><a href="contacts.html">Все контакты</a></div>
   </div>
   <div class="copy">© 2026 «КАРАВАН» · Дербент</div>
 </div></footer>
@@ -127,8 +127,8 @@ window.pageInit=function(){
   try{
     var f=document.getElementById('orderForm'); if(!f) return;
     var nm=localStorage.getItem('kv_web_name'), ph=localStorage.getItem('kv_web_phone'), ad=getSavedAddr();
-    if(nm && !f.name.value) f.name.value=nm;
-    if(ph && !f.phone.value) f.phone.value=ph;
+    if(nm && !(f.elements.name.value||'').length) f.elements.name.value=nm;
+    if(ph && !(f.elements.phone.value||'').length) f.elements.phone.value=ph;
     if(ad){
       if(ad.street && !f.street.value) f.street.value=ad.street||'';
       if(ad.house && !f.house.value) f.house.value=ad.house||'';

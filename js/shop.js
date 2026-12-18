@@ -167,7 +167,7 @@ function buildOrder(f){
   return {
     id: Date.now(),
     orderNumber: 'КВ-'+String(Date.now()).slice(-6),
-    userId: null, userName: 'Сайт: '+(f.name.value.trim()||'Гость'), userPhone: f.phone.value.trim(),
+    userId: null, userName: 'Сайт: '+((f.elements.name.value||'').trim()||'Гость'), userPhone: (f.elements.phone.value||'').trim(),
     items: entries.map(function(e){ return {id:e.p.id, name:e.p.name, price:effPrice(e.p), quantity:e.q, icon:e.p.isBottle?'💧':'🫗'} }),
     address:{street:f.street.value.trim(), house:f.house.value.trim(), apartment:f.apartment.value.trim(),
              entrance:f.entrance.value.trim(), floor:f.floor.value, doorCode:f.doorcode.value.trim(), quarter:''},
