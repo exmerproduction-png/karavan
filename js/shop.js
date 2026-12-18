@@ -324,6 +324,7 @@ function showOrderDone(order){
 /* ---------- init ---------- */
 document.addEventListener('DOMContentLoaded', function(){
   cartBadge();
+  startAuto();
   if(window.pageInit) pageInit();
   loadLive(function(){
     if(window.pageInitLive) pageInitLive();
@@ -437,4 +438,39 @@ function admLogout(){ admSetSess(false) }
 /* сохранить заказы обратно в базу + хук для приложения */
 function admSaveOrders(orders){
   return fbPut('orders', orders).then(function(){ return fbPut('mt/orders', Date.now()) });
+}
+
+/* ---------- v5: бургер-меню, автообновление, проверка версии ---------- */
+var SITE_REV=5;
+function initBurger(){
+  var b=document.getElementById('burger'); if(!b) return;
+  b.addEventListener('click', function(){
+    var nav=document.querySelector('.hd nav'); if(!nav) return;
+    var open=nav.classList.toggle('open');
+    if(b.classList) b.classList[open?'add':'remove']('open');
+  });
+}
+function autoTick(){
+  try{ cartBadge() }catch(e){}
+  if(document.getElementById('ordersList')&&typeof renderOrders==='function'){ try{ renderOrders() }catch(e){} }
+  if(document.getElementById('annBox')&&typeof renderAnn==='function'){ try{ renderAnn() }catch(e){} }
+  if(document.getElementById('revBox')&&typeof renderReviews==='function'){ try{ renderReviews() }catch(e){} }
+}
+function startAuto(){
+  initBurger();
+  setInterval(autoTick, 25000);
+  setInterval(function(){
+    fbGet('siteRev').then(function(v){
+      v=+v||0;
+      if(v>SITE_REV && !document.getElementById('kvUpdBar')){
+        var bar=document.createElement('div');
+        bar.id='kvUpdBar';
+        var sp=document.createElement('span'); sp.textContent='Доступна новая версия сайта';
+        var bt=document.createElement('button'); bt.textContent='Обновить';
+        bt.addEventListener('click', function(){ location.reload() });
+        bar.appendChild(sp); bar.appendChild(bt);
+        document.body.appendChild(bar);
+      }
+    }).catch(function(){});
+  }, 60000);
 }

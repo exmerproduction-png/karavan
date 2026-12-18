@@ -157,3 +157,19 @@ img{max-width:100%;display:block}
 
 .grid.g4{display:grid;gap:12px;grid-template-columns:repeat(4,1fr)}
 @media(max-width:720px){.grid.g4{grid-template-columns:repeat(2,1fr)}}
+
+/* ===== v5: бургер-меню ===== */
+.burger{display:none;flex-direction:column;justify-content:center;gap:4px;flex-shrink:0;width:42px;height:40px;border:none;background:rgba(59,130,246,.15);border-radius:12px;cursor:pointer;padding:0 10px}
+.burger span{display:block;height:2.5px;border-radius:2px;background:#e0e7ff;transition:transform .2s,opacity .2s}
+.burger.open span:nth-child(1){transform:translateY(6.5px) rotate(45deg)}
+.burger.open span:nth-child(2){opacity:0}
+.burger.open span:nth-child(3){transform:translateY(-6.5px) rotate(-45deg)}
+@media(max-width:900px){
+  .hd nav{display:none;position:absolute;top:100%;left:0;right:0;flex-direction:column;gap:2px;background:#0f172a;padding:10px 14px 14px;border-bottom:1px solid var(--border);box-shadow:0 14px 30px rgba(0,0,0,.45)}
+  .hd nav.open{display:flex}
+  .hd nav a{padding:12px 14px;font-size:15px;border-radius:12px}
+  .burger{display:flex}
+}
+/* ===== v5: плашка «новая версия» ===== */
+#kvUpdBar{position:fixed;left:12px;right:12px;bottom:12px;z-index:90;display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.5);font-size:14px;font-weight:700}
+#kvUpdBar button{border:none;background:linear-gradient(135deg,var(--primary),var(--secondary));color:#fff;font-weight:800;padding:9px 16px;border-radius:11px;cursor:pointer}
