@@ -207,35 +207,38 @@ function drawOrders(wrap, local){
       '<a class="btn ghost" href="tel:'+TEL+'">Позвонить</a></div>'+
     '</div>';}).join('')+'</div>';
 }
-function refreshLive(local){
-  fbGet('orders').then(function(all){
-    if(!Array.isArray(all)) return;
-    var changed=false;
-    local.forEach(function(o){
-      var live=all.find(function(x){ return x && x.id===o.id });
-      if(live && (live.status!==(o.liveStatus||o.status) || (live.courierName||'')!==(o.courierName||''))){
-        o.liveStatus=live.status; o.courierName=live.courierName||''; changed=true;
-      }
-    });
-    if(changed){
-      try{ localStorage.setItem(ORDERS_KEY, JSON.stringify(local)) }catch(e){}
-      renderOrders();
-    }
-  }).catch(function(){});
-}
+function phoneDigits(v){ return String(v||'').replace(/\D/g,'') }
 function renderOrders(){
   var wrap=document.getElementById('ordersList'); if(!wrap) return;
   var local=getWebOrders();
   var sess=wuSess();
-  if(!sess){ drawOrders(wrap,local); refreshLive(local); return }
-  /* профиль: заказы с любого устройства */
-  wuFetch(sess.phone).then(function(p){
+  var myPhone=phoneDigits(sess?sess.phone:(function(){ try{ return localStorage.getItem('kv_web_phone')||'' }catch(e){ return '' } })());
+  drawOrders(wrap,local);
+  /* история из базы: все заказы этого клиента (по профилю или номеру) — на любом устройстве */
+  fbGet('orders').then(function(all){
+    if(!Array.isArray(all)) return;
     var byId={}; local.forEach(function(o){ byId[o.id]=o });
-    (p.orders||[]).forEach(function(o){ if(o&&o.id&&!byId[o.id]) local.push(o) });
+    all.forEach(function(x){
+      if(!x||!x.id) return;
+      var mine=(sess&&x.webUser===sess.phone)||(myPhone&&phoneDigits(x.userPhone)===myPhone);
+      if(!mine) return;
+      if(!byId[x.id]){
+        byId[x.id]={id:x.id, num:x.orderNumber, total:x.total, date:x.date, when:x.deliveryTime,
+          items:x.items||[], address:x.address||{}, status:x.status, phone:x.userPhone,
+          courierName:x.courierName||'', liveStatus:x.status};
+        local.push(byId[x.id]);
+      }else{
+        var cur=byId[x.id];
+        cur.liveStatus=x.status;
+        cur.courierName=x.courierName||'';
+        if(!cur.num&&x.orderNumber) cur.num=x.orderNumber;
+        if(x.status==='delivered'&&!cur.items.length&&Array.isArray(x.items)) cur.items=x.items;
+      }
+    });
     local.sort(function(a,b){ return b.id-a.id });
     try{ localStorage.setItem(ORDERS_KEY, JSON.stringify(local.slice(0,40))) }catch(e){}
-    drawOrders(wrap,local); refreshLive(local);
-  }).catch(function(){ drawOrders(wrap,local); refreshLive(local) });
+    drawOrders(wrap,local);
+  }).catch(function(){});
 }
 function sendOrderToCloud(order, ok, fail){
   var p = fbGet('orders').then(function(orders){
@@ -406,4 +409,32 @@ function wuSaveAddr(addr){
     if(!ex) p.addrs.unshift(addr);
     if(p.addrs.length>6) p.addrs.length=6;
   });
+}
+
+/* ---------- админ-панель (/kv/webadmin) ---------- */
+var ADM_KEY='kv_web_admin';
+function admSess(){ try{ return localStorage.getItem(ADM_KEY)==='1' }catch(e){ return false } }
+function admSetSess(on){ try{ if(on) localStorage.setItem(ADM_KEY,'1'); else localStorage.removeItem(ADM_KEY) }catch(e){} }
+function admExists(){ return fbGet('webadmin').then(function(v){ return !!(v&&v.pass) }) }
+function admSetup(pass){
+  if(!pass||pass.length<5) return Promise.reject('Пароль — минимум 5 символов');
+  return admExists().then(function(ex){
+    if(ex) throw 'Админ уже создан';
+    return sha256hex(pass).then(function(h){ return fbPut('webadmin',{pass:h, createdAt:Date.now()}) });
+  });
+}
+function admLogin(pass){
+  return fbGet('webadmin').then(function(v){
+    if(!v||!v.pass) throw 'Админ не создан — задайте пароль';
+    return sha256hex(pass||'').then(function(h){
+      if(h!==v.pass) throw 'Неверный пароль';
+      admSetSess(true);
+      return true;
+    });
+  });
+}
+function admLogout(){ admSetSess(false) }
+/* сохранить заказы обратно в базу + хук для приложения */
+function admSaveOrders(orders){
+  return fbPut('orders', orders).then(function(){ return fbPut('mt/orders', Date.now()) });
 }
