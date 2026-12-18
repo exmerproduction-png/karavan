@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Мои заказы — КАРАВАН | Отслеживание статуса доставки</title>
+<meta name="description" content="Мои заказы КАРАВАН: история заказов воды, живой статус доставки, повтор заказа в один клик без повторного ввода адреса.">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="hd"><div class="in">
+  <a class="logo" href="index.html">КАРАВАН</a>
+  <nav>
+    <a href="index.html">Главная</a>
+    <a href="catalog.html">Каталог</a>
+    <a href="akcii.html">Акции</a>
+    <a href="dostavka.html">Доставка</a>
+    <a href="about.html">О нас</a>
+    <a href="contacts.html">Контакты</a>
+    <a class="on" href="orders.html">Мои заказы</a>
+  </nav>
+  <a class="cart-btn" href="cart.html">🛒<i id="cartN" style="display:none">0</i></a>
+</div></header>
+
+<section class="phead"><div class="container">
+  <h1>Мои заказы</h1>
+  <p>Статус обновляется live · повтор заказа в один клик</p>
+</div></section>
+
+<section class="sec"><div class="container">
+  <div id="ordersList"></div>
+</div></section>
+
+<section class="sec" style="padding-top:0"><div class="container">
+  <div class="cta">
+    <h2>Нужна помощь по заказу?</h2>
+    <p>Диспетчер: короткий номер <b>3-28-2</b></p>
+    <a class="btn big" href="tel:+79640053282">📞 8 (964) 005-32-82</a>
+  </div>
+</div></section>
+
+<footer class="ft"><div class="container">
+  <div class="cols">
+    <div><b>КАРАВАН</b>Доставка чистой воды<br>по Дербенту</div>
+    <div><b>Разделы</b><a href="catalog.html">Каталог</a><a href="akcii.html">Акции</a><a href="dostavka.html">Доставка</a><a href="orders.html">Мои заказы</a></div>
+    <div><b>Контакты</b><a href="tel:+79640053282">📞 Диспетчер 3-28-2</a><a href="contacts.html">Все контакты</a></div>
+  </div>
+  <div class="copy">© 2026 «КАРАВАН» · Дербент</div>
+</div></footer>
+
+<script>
+window.pageInit=function(){ renderOrders(); };
+window.pageInitLive=function(){ renderOrders(); };
+</script>
+<script src="js/shop.js"></script>
+</body>
+</html>
