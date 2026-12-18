@@ -167,7 +167,7 @@ function buildOrder(f){
   return {
     id: Date.now(),
     orderNumber: 'КВ-'+String(Date.now()).slice(-6),
-    userId: null, userName: 'Сайт: '+((f.elements.name.value||'').trim()||'Гость'), userPhone: (f.elements.phone.value||'').trim(),
+    userId: null, webUser: (wuSess()||{}).phone||null, userName: 'Сайт: '+((f.elements.name.value||'').trim()||(wuSess()||{}).name||'Гость'), userPhone: (f.elements.phone.value||'').trim(),
     items: entries.map(function(e){ return {id:e.p.id, name:e.p.name, price:effPrice(e.p), quantity:e.q, icon:e.p.isBottle?'💧':'🫗'} }),
     address:{street:f.street.value.trim(), house:f.house.value.trim(), apartment:f.apartment.value.trim(),
              entrance:f.entrance.value.trim(), floor:f.floor.value, doorCode:f.doorcode.value.trim(), quarter:''},
@@ -185,16 +185,15 @@ function buildOrder(f){
 }
 
 /* история заказов с живым статусом из базы */
-function renderOrders(){
-  var wrap=document.getElementById('ordersList'); if(!wrap) return;
-  var local=getWebOrders();
+function drawOrders(wrap, local){
   if(!local.length){
     wrap.innerHTML='<div class="empty">📦 Заказов пока нет<br><br><a class="btn" href="catalog.html">Сделать первый заказ</a></div>';
     return;
   }
   wrap.innerHTML='<div class="orders-track"><div class="track-hint">Статусы обновляются live из нашей системы</div>'+local.map(function(o){
-    var st=orderStatusText(o.liveStatus||o.status);
-    var cls=(o.liveStatus||o.status)==='delivered'?'st-ok':(o.liveStatus||o.status)==='cancelled'?'st-bad':(o.liveStatus||o.status)==='processing'?'st-run':'st-wait';
+    var stv=o.liveStatus||o.status;
+    var st=orderStatusText(stv);
+    var cls=stv==='delivered'?'st-ok':stv==='cancelled'?'st-bad':stv==='processing'?'st-run':'st-wait';
     var items=(o.items||[]).map(function(it){ return it.name+' × '+it.quantity }).join(', ');
     var ad=o.address||{};
     var addr=[ad.street,ad.house,ad.apartment?('кв. '+ad.apartment):'',ad.floor?('эт. '+ad.floor):''].filter(Boolean).join(', ');
@@ -207,14 +206,15 @@ function renderOrders(){
       '<div class="ord-actions"><button class="btn add" onclick="repeatOrder('+o.id+')">🔁 Повторить заказ</button>'+
       '<a class="btn ghost" href="tel:'+TEL+'">Позвонить</a></div>'+
     '</div>';}).join('')+'</div>';
-  /* живые статусы */
+}
+function refreshLive(local){
   fbGet('orders').then(function(all){
     if(!Array.isArray(all)) return;
     var changed=false;
     local.forEach(function(o){
       var live=all.find(function(x){ return x && x.id===o.id });
-      if(live && (live.status!==o.liveStatus || live.courierName!==o.courierName)){
-        o.liveStatus=live.status; o.courierName=live.courierName; changed=true;
+      if(live && (live.status!==(o.liveStatus||o.status) || (live.courierName||'')!==(o.courierName||''))){
+        o.liveStatus=live.status; o.courierName=live.courierName||''; changed=true;
       }
     });
     if(changed){
@@ -223,7 +223,20 @@ function renderOrders(){
     }
   }).catch(function(){});
 }
-
+function renderOrders(){
+  var wrap=document.getElementById('ordersList'); if(!wrap) return;
+  var local=getWebOrders();
+  var sess=wuSess();
+  if(!sess){ drawOrders(wrap,local); refreshLive(local); return }
+  /* профиль: заказы с любого устройства */
+  wuFetch(sess.phone).then(function(p){
+    var byId={}; local.forEach(function(o){ byId[o.id]=o });
+    (p.orders||[]).forEach(function(o){ if(o&&o.id&&!byId[o.id]) local.push(o) });
+    local.sort(function(a,b){ return b.id-a.id });
+    try{ localStorage.setItem(ORDERS_KEY, JSON.stringify(local.slice(0,40))) }catch(e){}
+    drawOrders(wrap,local); refreshLive(local);
+  }).catch(function(){ drawOrders(wrap,local); refreshLive(local) });
+}
 function sendOrderToCloud(order, ok, fail){
   var p = fbGet('orders').then(function(orders){
     if(!Array.isArray(orders)) orders=[];
@@ -276,8 +289,20 @@ function repeatOrder(id){
   toast('Товары добавлены в корзину — проверьте и оформите');
   setTimeout(function(){ location.href='cart.html' },600);
 }
+function pushOrderToProfile(order){
+  if(!wuSess()) return;
+  wuUpdate(function(p){
+    p.orders=p.orders||[];
+    var ex=p.orders.some(function(o){ return o.id===order.id });
+    if(!ex) p.orders.unshift({id:order.id, num:order.orderNumber, total:order.total, date:order.date, when:order.deliveryTime,
+      items:order.items, address:order.address, status:order.status, phone:order.userPhone});
+    if(p.orders.length>30) p.orders.length=30;
+  }).catch(function(){});
+  wuSaveAddr(order.address).catch(function(){});
+}
 function showOrderDone(order){
   saveOrderLocal(order);
+  pushOrderToProfile(order);
   cartClear();
   var done=document.getElementById('cartDone'), box=document.getElementById('cartBox'), ff=document.getElementById('orderForm'), tt=document.getElementById('cartTotal');
   if(ff) ff.style.display='none';
@@ -313,3 +338,72 @@ document.addEventListener('DOMContentLoaded', function(){
     }
   }catch(e){}
 });
+
+/* ---------- профиль с паролем (/kv/webusers) ---------- */
+var SESS_KEY='kv_web_sess';
+function normPhone(v){
+  var d=String(v||'').replace(/\D/g,'');
+  if(d.length===11&&d[0]==='8') d='7'+d.slice(1);
+  if(d.length===10) d='7'+d;
+  return (d.length===11&&d[0]==='7')?d:'';
+}
+function sha256hex(str){
+  try{
+    if(window.crypto&&crypto.subtle&&crypto.subtle.digest&&window.TextEncoder){
+      return crypto.subtle.digest('SHA-256', new TextEncoder().encode('kv::'+str)).then(function(b){
+        return Array.prototype.map.call(new Uint8Array(b),function(x){ return ('0'+x.toString(16)).slice(-2) }).join('');
+      });
+    }
+  }catch(e){}
+  var h=5381, i=str.length;
+  while(i){ h=(h*33)^str.charCodeAt(--i) }
+  return Promise.resolve('fnv'+(h>>>0).toString(16));
+}
+function wuSess(){ try{ return JSON.parse(localStorage.getItem(SESS_KEY))||null }catch(e){ return null } }
+function wuSetSess(v){ try{ if(v) localStorage.setItem(SESS_KEY,JSON.stringify(v)); else localStorage.removeItem(SESS_KEY) }catch(e){} }
+function wuFetch(phone){
+  return fbGet('webusers/'+phone).then(function(v){
+    if(!v||!v.phone) throw new Error('no profile');
+    return v;
+  });
+}
+function wuRegister(name, phoneRaw, pass){
+  var ph=normPhone(phoneRaw);
+  if(!ph) return Promise.reject('Введите телефон в формате +7 XXX XXX-XX-XX');
+  if(!(name||'').trim()) return Promise.reject('Введите имя');
+  if(!pass||pass.length<4) return Promise.reject('Пароль — минимум 4 символа');
+  return wuFetch(ph).then(function(){
+    throw 'Профиль с этим номером уже есть — войдите';
+  },function(){
+    return sha256hex(pass).then(function(h){
+      var p={name:(name||'').trim(), phone:ph, pass:h, addrs:[], orders:[], createdAt:Date.now()};
+      return fbPut('webusers/'+ph, p).then(function(){ wuSetSess({phone:ph, name:p.name}); return p });
+    });
+  });
+}
+function wuLogin(phoneRaw, pass){
+  var ph=normPhone(phoneRaw);
+  if(!ph) return Promise.reject('Введите телефон');
+  return wuFetch(ph).then(function(p){
+    return sha256hex(pass||'').then(function(h){
+      if(h!==p.pass) throw 'Неверный пароль';
+      wuSetSess({phone:ph, name:p.name});
+      return p;
+    });
+  },function(){
+    throw 'Профиль не найден — зарегистрируйтесь';
+  });
+}
+function wuLogout(){ wuSetSess(null) }
+function wuUpdate(fn){
+  var s2=wuSess(); if(!s2) return Promise.reject('no session');
+  return wuFetch(s2.phone).then(function(p){ fn(p); return fbPut('webusers/'+s2.phone, p).then(function(){ return p }) });
+}
+function wuSaveAddr(addr){
+  return wuUpdate(function(p){
+    p.addrs=p.addrs||[];
+    var ex=p.addrs.some(function(a){ return a.street===addr.street&&a.house===addr.house&&(a.apartment||'')===(addr.apartment||'') });
+    if(!ex) p.addrs.unshift(addr);
+    if(p.addrs.length>6) p.addrs.length=6;
+  });
+}
