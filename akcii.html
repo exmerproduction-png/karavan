@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Акции и скидки — КАРАВАН</title>
+<meta name="description" content="Скидки и промокоды КАРАВАН: актуальные скидки на воду и помпы, бонусы за бутыли.">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="hd"><div class="in">
+  <a class="logo" href="index.html">КАРАВАН</a>
+  <nav>
+    <a href="index.html">Главная</a>
+    <a href="catalog.html">Каталог</a>
+    <a class="on" href="akcii.html">Акции</a>
+    <a href="dostavka.html">Доставка</a>
+    <a href="about.html">О нас</a>
+    <a href="contacts.html">Контакты</a>
+  </nav>
+  <a class="cart-btn" href="cart.html">🛒<i id="cartN" style="display:none">0</i></a>
+</div></header>
+
+<section class="phead"><div class="container">
+  <h1>Акции и скидки</h1>
+  <p>Скидки на товары обновляются из базы автоматически</p>
+</div></section>
+
+<section class="sec"><div class="container">
+  <div class="grid g2">
+    <div class="card feat"><div class="ic">🎁</div><div><b>+5 бонусов за каждую бутыль</b><p>За каждую доставленную бутыль начисляем 5 бонусов на счёт — как в приложении.</p></div></div>
+    <div class="card feat"><div class="ic">🎟️</div><div><b>Промокоды</b><p>Есть промокод? Введите его в корзине — скидка применится к заказу автоматически.</p></div></div>
+    <div class="card feat"><div class="ic">⭐</div><div><b>Бонусы за оценки</b><p>Оцените доставку в приложении — бонусы начисляются за каждый отзыв.</p></div></div>
+    <div class="card feat"><div class="ic">🏷️</div><div><b>Скидки на товары</b><p>Индивидуальные скидки на воду и помпы — видны прямо в каталоге (зачёркнутая цена).</p></div></div>
+  </div>
+</div></section>
+
+<section class="sec" style="padding-top:0"><div class="container">
+  <h2>Товары со скидкой</h2>
+  <p class="sub">Если скидок сейчас нет — загляните позже</p>
+  <div class="grid g3" id="discList"></div>
+</div></section>
+
+<section class="sec" style="padding-top:0"><div class="container">
+  <div class="cta">
+    <h2>Промокод уже на руках?</h2>
+    <p>Введите его при оформлении заказа в корзине</p>
+    <a class="btn big" href="cart.html">Перейти в корзину</a>
+    <a class="btn big ghost" href="catalog.html">В каталог</a>
+  </div>
+</div></section>
+
+<footer class="ft"><div class="container">
+  <div class="cols">
+    <div><b>КАРАВАН</b>Доставка чистой воды<br>по Дербенту</div>
+    <div><b>Разделы</b><a href="catalog.html">Каталог</a><a href="akcii.html">Акции</a><a href="dostavka.html">Доставка</a></div>
+    <div><b>Контакты</b><a href="tel:+79634296614">📞 +7 963 429-66-14</a><a href="contacts.html">Все контакты</a></div>
+  </div>
+  <div class="copy">© 2026 «КАРАВАН» · Дербент</div>
+</div></footer>
+
+<script>
+function renderDisc(){
+  var w=document.getElementById('discList'); if(!w) return;
+  var withDisc=allProducts().filter(function(p){ return discPct(p.id)>0 });
+  w.innerHTML=withDisc.length?withDisc.map(productCard).join('')
+    :'<div class="empty" style="grid-column:1/-1">Активных скидок сейчас нет — следите за обновлениями</div>';
+}
+window.pageInit=function(){ renderDisc(); };
+window.pageInitLive=function(){ renderDisc(); };
+</script>
+<script src="js/shop.js"></script>
+</body>
+</html>

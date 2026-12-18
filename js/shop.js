@@ -1,0 +1,246 @@
+'use strict';
+/* ============================================================
+   «КАРАВАН» — витрина. Реальные данные из базы приложения.
+   Каталог/скидки/промокоды/отзывы/объявления читаются из RTDB,
+   заказы пишутся в /kv/orders (видны в приложении).
+   ============================================================ */
+
+var FB_DB = 'https://karavanvoda-default-rtdb.firebaseio.com';
+var FB_SECRET = 'tjJmD55bCxynpwz4jshqk7g3eKHvX6kVTTb9DSH5';
+var PHONE = '+79634296614';           /* Эльдар — реальный телефон из профиля */
+var PHONE_HUMAN = '+7 963 429-66-14';
+
+/* Базовый каталог — как в приложении (PRODUCTS в index.html) */
+var BASE_PRODUCTS = [
+  {id:'bottle_first',  cat:'Вода',  name:'Бутыль 19 л (первая)', price:600, isBottle:true,  img:'https://static.tildacdn.com/tild3135-6162-4634-a330-656539393762/001.png', desc:'Первая бутыль 19 литров чистой воды'},
+  {id:'bottle_repeat', cat:'Вода',  name:'Замена бутыли 19 л',   price:150, isBottle:true,  img:'https://static.tildacdn.com/tild3135-6162-4634-a330-656539393762/001.png', desc:'Замена пустой бутыли на полную'},
+  {id:'pump_mech',     cat:'Помпы', name:'Помпа механическая',   price:400, isBottle:false, img:'https://static.tildacdn.com/tild6632-3538-4031-a664-353438393363/002.png', desc:'Механическая помпа для бутыли'},
+  {id:'pump_elec',     cat:'Помпы', name:'Помпа электронная',    price:500, isBottle:false, img:'https://static.tildacdn.com/tild3265-3030-4461-a338-633030353461/004.png', desc:'Электронная помпа с кнопкой'},
+  {id:'pump_vip',      cat:'Помпы', name:'Помпа VIP',            price:600, isBottle:false, img:'https://static.tildacdn.com/tild3265-3030-4461-a338-633030353461/004.png', desc:'Премиальная помпа VIP'}
+];
+
+var LIVE = {products:[], disc:{}, promos:{}, reviews:[], ann:[]};
+var CART_KEY = 'kv_shop_cart';
+var appliedPromo = null;
+
+/* ---------- RTDB ---------- */
+function fbGet(path){
+  return fetch(FB_DB + '/kv/' + path + '.json?auth=' + FB_SECRET, {cache:'no-store'})
+    .then(function(r){ return r.json() });
+}
+function fbPut(path, val){
+  return fetch(FB_DB + '/kv/' + path + '.json?auth=' + FB_SECRET, {
+    method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(val)
+  }).then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return true });
+}
+
+function loadLive(cb){
+  var done = 0, fin = function(){ done++; if(done>=5 && cb) cb() };
+  fbGet('customProducts').then(function(v){ if(Array.isArray(v)) LIVE.products=v.filter(Boolean); fin() }).catch(fin);
+  fbGet('discounts').then(function(v){ if(v&&typeof v==='object') LIVE.disc=v; fin() }).catch(fin);
+  fbGet('promos').then(function(v){ if(v&&typeof v==='object') LIVE.promos=v; fin() }).catch(fin);
+  fbGet('reviews').then(function(v){ if(Array.isArray(v)) LIVE.reviews=v.filter(function(x){return x&&x.text}); fin() }).catch(fin);
+  fbGet('announcements').then(function(v){ if(Array.isArray(v)) LIVE.ann=v.filter(Boolean); fin() }).catch(fin);
+}
+
+function allProducts(){ return BASE_PRODUCTS.concat(LIVE.products) }
+function prodById(id){ var a=allProducts(); for(var i=0;i<a.length;i++){ if(a[i].id===id) return a[i] } return null }
+function discPct(id){ var d=+LIVE.disc[id]||0; return d>0?Math.min(d,99):0 }
+function effPrice(p){ var k=discPct(p.id); return k?Math.round(p.price*(1-k/100)):p.price }
+
+/* ---------- корзина ---------- */
+function cartGet(){ try{ return JSON.parse(localStorage.getItem(CART_KEY))||{} }catch(e){ return {} } }
+function cartSet(c){ try{ localStorage.setItem(CART_KEY, JSON.stringify(c)) }catch(e){} cartBadge(); }
+function cartCount(){ var c=cartGet(),n=0; for(var k in c) n+=c[k]; return n }
+function cartEntries(){
+  var c=cartGet(), out=[];
+  for(var id in c){
+    var p=prodById(id);
+    if(p&&c[id]>0) out.push({p:p, q:c[id]});
+  }
+  return out;
+}
+function cartAdd(id){ var c=cartGet(); c[id]=(c[id]||0)+1; cartSet(c); toast('Добавлено: '+(prodById(id)||{}).name); if(window.rerender) rerender(); }
+function cartDec(id){ var c=cartGet(); if(!c[id])return; c[id]--; if(c[id]<=0) delete c[id]; cartSet(c); if(window.rerender) rerender(); }
+function cartDel(id){ var c=cartGet(); delete c[id]; cartSet(c); if(window.rerender) rerender(); }
+function cartClear(){ cartSet({}); if(window.rerender) rerender(); }
+function cartSubtotal(){ return cartEntries().reduce(function(s,e){ return s+effPrice(e.p)*e.q },0) }
+function bottlesInCart(){ return cartEntries().filter(function(e){ return e.p.isBottle }).reduce(function(s,e){ return s+e.q },0) }
+
+/* расчёт — 1:1 с приложением: надбавка за этаж, промокод */
+function calcOrder(floor){
+  var sub = cartSubtotal();
+  var bc = bottlesInCart();
+  var fl = parseInt(floor,10)||1;
+  var fs = fl>2 && bc>0 ? bc*50 : 0;
+  var disc = 0;
+  if(appliedPromo) disc = appliedPromo.type==='percent' ? Math.round(sub*appliedPromo.discount/100) : appliedPromo.discount;
+  var total = Math.max(0, sub+fs-disc);
+  return {sub:sub, bottles:bc, floorSurcharge:fs, discount:disc, total:total};
+}
+
+function fmt(n){ return (n||0).toLocaleString('ru-RU')+' ₽' }
+function toast(msg){
+  var t=document.createElement('div'); t.className='toast'; t.textContent=msg;
+  document.body.appendChild(t); setTimeout(function(){ t.remove() },2400);
+}
+function cartBadge(){
+  var el=document.getElementById('cartN'); if(!el) return;
+  var n=cartCount(); el.textContent=n; el.style.display=n?'flex':'none';
+}
+
+/* ---------- рендер ---------- */
+function productCard(p){
+  var k=discPct(p.id), pr=effPrice(p);
+  var img=p.img ? '<img src="'+p.img+'" alt="'+p.name+'">' : '<span style="font-size:52px">💧</span>';
+  return '<div class="card pd">'+
+    '<div class="ph">'+img+'</div>'+
+    (k?'<span class="off">−'+k+'%</span>':'')+
+    '<h3>'+p.name+'</h3>'+
+    '<div class="ds">'+(p.desc||'')+'</div>'+
+    '<div class="row"><span class="price">'+(k?'<span class="old">'+fmt(p.price)+'</span>':'')+fmt(pr)+' <small>/ шт</small></span>'+
+    '<button class="btn add" onclick="cartAdd(\''+p.id+'\')">В корзину</button></div>'+
+  '</div>';
+}
+
+function renderCatalog(filter){
+  var wrap=document.getElementById('catalog'); if(!wrap) return;
+  var prods=allProducts();
+  var cats=['Все'];
+  prods.forEach(function(p){ if(p.cat && cats.indexOf(p.cat)<0) cats.push(p.cat) });
+  var tags=document.getElementById('tags');
+  if(tags){
+    if(!tags.dataset.done){
+      tags.innerHTML=cats.map(function(c){ return '<button class="tag" data-c="'+c+'" onclick="renderCatalog(\''+c+'\')">'+c+'</button>' }).join('');
+      tags.dataset.done='1';
+    }
+    tags.querySelectorAll('.tag').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-c')===(filter||'Все')) });
+  }
+  wrap.innerHTML=prods.filter(function(p){ return !filter||filter==='Все'||p.cat===filter })
+    .map(productCard).join('') || '<div class="empty">Товаров пока нет</div>';
+}
+
+function renderAnn(){
+  var w=document.getElementById('annBox'); if(!w) return;
+  var a=LIVE.ann[LIVE.ann.length-1];
+  if(!a){ w.style.display='none'; return }
+  w.style.display='block';
+  w.innerHTML='<b>📢 Объявление:</b> '+(a.text||a.title||'');
+}
+
+function renderReviews(){
+  var w=document.getElementById('revBox'); if(!w) return;
+  var list=LIVE.reviews.slice(-6).reverse();
+  if(!list.length){ w.closest('.sec').style.display='none'; return }
+  w.innerHTML=list.map(function(r){
+    var st='★★★★★'.slice(0, Math.max(1,Math.min(5,+r.stars||5)));
+    return '<div class="card rev"><div class="stars">'+st+'</div><p>«'+r.text+'»</p>'+
+      '<div class="who"><div class="av">👤</div><div><b>'+(r.from||'Клиент')+'</b><span>'+(r.date||'')+'</span></div></div></div>';
+  }).join('');
+}
+
+function applyPromo(){
+  var inp=document.getElementById('promoCode'), msg=document.getElementById('promoMsg');
+  if(!inp) return;
+  var code=(inp.value||'').trim().toUpperCase();
+  if(!code) return;
+  var p=LIVE.promos[code];
+  if(!p){ msg.className='promo-err'; msg.textContent='Промокод не найден'; appliedPromo=null; if(window.rerender) rerender(); return }
+  appliedPromo={code:code, type:p.type||'fixed', discount:+p.discount||0, uid6:p.uid6||''};
+  msg.className='promo-ok';
+  msg.textContent='Промокод применён: '+(appliedPromo.type==='percent'?appliedPromo.discount+'%':fmt(appliedPromo.discount));
+  if(window.rerender) rerender();
+}
+
+/* ---------- заказ → база приложения ---------- */
+function buildOrder(f){
+  var c=calcOrder(f.floor.value);
+  var dtt=f.dtime.value;
+  var dtText={asap:'Как можно скорее',morning:'9:00–12:00',afternoon:'12:00–15:00',evening:'15:00–17:00'}[dtt]||'Как можно скорее';
+  var entries=cartEntries();
+  return {
+    id: Date.now(),
+    orderNumber: 'КВ-'+String(Date.now()).slice(-6),
+    userId: null, userName: 'Сайт: '+(f.name.value.trim()||'Гость'), userPhone: f.phone.value.trim(),
+    items: entries.map(function(e){ return {id:e.p.id, name:e.p.name, price:effPrice(e.p), quantity:e.q, icon:e.p.isBottle?'💧':'🫗'} }),
+    address:{street:f.street.value.trim(), house:f.house.value.trim(), apartment:f.apartment.value.trim(),
+             entrance:f.entrance.value.trim(), floor:f.floor.value, doorCode:f.doorcode.value.trim(), quarter:''},
+    comment: (f.comment.value||'').trim(),
+    deliveryTime: dtText,
+    subtotal:c.sub, floorSurcharge:c.floorSurcharge, discount:c.discount,
+    promoCode: appliedPromo&&c.discount>0?appliedPromo.code:'', promoUid: appliedPromo&&c.discount>0?appliedPromo.uid6:'',
+    total:c.total,
+    status:'pending', statusTs:Date.now(), _ts:Date.now(),
+    assignedCourier:null, courierName:null, courierUid:null, rating:null, reviewed:false,
+    paymentMethod: (f.querySelector('input[name=pay]:checked')||{}).value==='card'?'card':'cash',
+    createdAt:new Date().toISOString(), date:new Date().toLocaleString('ru-RU'),
+    bonusEarned:0, source:'web'
+  };
+}
+
+function sendOrderToCloud(order, ok, fail){
+  var p = fbGet('orders').then(function(orders){
+    if(!Array.isArray(orders)) orders=[];
+    orders.push(order);
+    return fbPut('orders', orders);
+  }).then(function(){
+    return fbPut('mt/orders', Date.now());  /* хук: приложение увидит новый заказ */
+  });
+  p.then(ok, fail);
+}
+
+function submitOrder(ev){
+  ev.preventDefault();
+  var f=ev.target;
+  var btn=f.querySelector('button[type=submit]');
+  if(btn){ btn.disabled=true; btn.textContent='Отправляем…' }
+  var order=buildOrder(f);
+  sendOrderToCloud(order, function(){
+    showOrderDone(order);
+  }, function(){
+    /* резерв: не теряем заказ */
+    try{
+      var q=JSON.parse(localStorage.getItem('kv_pending_orders'))||[];
+      q.push(order); localStorage.setItem('kv_pending_orders', JSON.stringify(q));
+    }catch(e){}
+    if(btn){ btn.disabled=false; btn.textContent='✅ Оформить заказ' }
+    toast('Нет связи с сервером — заказ сохранён, попробуйте ещё раз или позвоните');
+  });
+}
+
+function showOrderDone(order){
+  cartClear();
+  var done=document.getElementById('cartDone'), box=document.getElementById('cartBox'), ff=document.getElementById('orderForm'), tt=document.getElementById('cartTotal');
+  if(ff) ff.style.display='none';
+  if(tt) tt.innerHTML='';
+  if(box) box.innerHTML='';
+  if(!done) return;
+  done.style.display='block';
+  done.innerHTML='<div class="ok-box"><div class="big">✅</div>'+
+    '<h2 style="margin:8px 0 6px">Заказ '+order.orderNumber+' принят!</h2>'+
+    '<p style="color:var(--mut)">Сумма: <b style="color:var(--text)">'+fmt(order.total)+'</b> · '+order.deliveryTime+'<br>'+
+    'Мы позвоним на '+order.userPhone+' для подтверждения.</p>'+
+    '<br><a class="btn" href="catalog.html">Заказать ещё</a> <a class="btn ghost" href="tel:'+PHONE+'">Позвонить</a></div>';
+  done.scrollIntoView({behavior:'smooth'});
+}
+
+/* ---------- init ---------- */
+document.addEventListener('DOMContentLoaded', function(){
+  cartBadge();
+  if(window.pageInit) pageInit();
+  loadLive(function(){
+    if(window.pageInitLive) pageInitLive();
+    if(window.rerender) rerender();
+  });
+  /* повторная отправка неотправленных заказов */
+  try{
+    var q=JSON.parse(localStorage.getItem('kv_pending_orders'))||[];
+    if(q.length){
+      var rest=[];
+      q.forEach(function(o){
+        sendOrderToCloud(o, function(){}, function(){ rest.push(o) });
+      });
+      setTimeout(function(){ localStorage.setItem('kv_pending_orders', JSON.stringify(rest)) }, 4000);
+    }
+  }catch(e){}
+});
