@@ -154,3 +154,6 @@ img{max-width:100%;display:block}
 .plat .pl-logo{display:flex;align-items:center;justify-content:center;min-height:40px}
 .plat small{color:#5b6474;font-weight:700;font-size:12px}
 .plat svg{display:block}
+
+.grid.g4{display:grid;gap:12px;grid-template-columns:repeat(4,1fr)}
+@media(max-width:720px){.grid.g4{grid-template-columns:repeat(2,1fr)}}

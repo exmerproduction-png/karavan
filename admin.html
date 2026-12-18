@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Админ-панель — КАРАВАН</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="stylesheet" href="css/style.css?v=4">
+</head>
+<body>
+
+<header class="hd"><div class="in">
+  <a class="logo" href="index.html">КАРАВАН <small style="font-size:11px;color:var(--gold)">ADMIN</small></a>
+  <nav>
+    <a href="index.html">Сайт</a>
+    <a href="orders.html">Заказы клиентов</a>
+    <a class="on" href="admin.html">Админ</a>
+  </nav>
+  <a class="cart-btn" href="cart.html">🛒<i id="cartN" style="display:none">0</i></a>
+</div></header>
+
+<section class="phead"><div class="container">
+  <h1>Админ-панель</h1>
+  <p>Заказы с сайта · статусы · профили клиентов</p>
+</div></section>
+
+<section class="sec"><div class="container">
+  <!-- первый запуск: создание пароля -->
+  <div id="admSetupBox" style="display:none">
+    <form class="form card" style="max-width:420px" onsubmit="doSetup(event)">
+      <h2 style="margin-bottom:10px">🔐 Первый запуск</h2>
+      <p style="color:var(--mut);font-size:13px;margin-bottom:10px">Задайте пароль администратора. Он сохранится в базе — больше эта форма не появится.</p>
+      <div><label>Пароль админа *</label><input name="pass" required type="password" minlength="5" placeholder="Минимум 5 символов"></div>
+      <div id="setupMsg" style="min-height:18px;color:#f87171"></div>
+      <button class="btn ok big" type="submit">Создать админа</button>
+    </form>
+  </div>
+
+  <!-- вход -->
+  <div id="admLoginBox" style="display:none">
+    <form class="form card" style="max-width:420px" onsubmit="doLogin(event)">
+      <h2 style="margin-bottom:10px">🔐 Вход для админа</h2>
+      <div><label>Пароль админа *</label><input name="pass" required type="password" placeholder="Пароль"></div>
+      <div id="loginMsg" style="min-height:18px;color:#f87171"></div>
+      <button class="btn ok big" type="submit">Войти</button>
+    </form>
+  </div>
+
+  <!-- панель -->
+  <div id="admPanel" style="display:none">
+    <div class="grid g4" style="margin-bottom:18px">
+      <div class="card" style="text-align:center"><div style="font-size:26px;font-weight:900" id="stAll">0</div><div style="color:var(--mut);font-size:12px">всего заказов</div></div>
+      <div class="card" style="text-align:center"><div style="font-size:26px;font-weight:900;color:var(--gold)" id="stNew">0</div><div style="color:var(--mut);font-size:12px">⏳ ожидают</div></div>
+      <div class="card" style="text-align:center"><div style="font-size:26px;font-weight:900;color:var(--primary)" id="stRun">0</div><div style="color:var(--mut);font-size:12px">🚚 в доставке</div></div>
+      <div class="card" style="text-align:center"><div style="font-size:26px;font-weight:900;color:var(--success)" id="stDone">0</div><div style="color:var(--mut);font-size:12px">✅ доставлено</div></div>
+    </div>
+
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px">
+      <h2 style="margin:0">📦 Заказы с сайта</h2>
+      <button class="btn ghost" style="padding:8px 14px" type="button" onclick="loadAll()">↻ Обновить</button>
+      <button class="btn gray" style="padding:8px 14px" type="button" onclick="doLogout()">Выйти</button>
+    </div>
+    <div id="ordList"></div>
+
+    <br>
+    <h2>👥 Профили клиентов <span style="color:var(--mut);font-size:14px;font-weight:600" id="profCount"></span></h2>
+    <div id="profList"></div>
+  </div>
+</div></section>
+
+<footer class="ft"><div class="container">
+  <div class="copy" style="border:0">© 2026 «КАРАВАН» · панель администратора</div>
+</div></footer>
+
+<script>
+var ADM_ORDERS=null;
+function el(id){ return document.getElementById(id) }
+function show(which){
+  el('admSetupBox').style.display=which==='setup'?'block':'none';
+  el('admLoginBox').style.display=which==='login'?'block':'none';
+  el('admPanel').style.display=which==='panel'?'block':'none';
+}
+function doSetup(ev){
+  ev.preventDefault();
+  var f=ev.target, b=f.querySelector('button[type=submit]');
+  el('setupMsg').textContent='';
+  admSetup(f.pass.value).then(function(){ location.reload() })
+   .catch(function(e){ el('setupMsg').textContent=typeof e==='string'?e:'Ошибка'; if(b)b.disabled=false });
+}
+function doLogin(ev){
+  ev.preventDefault();
+  var f=ev.target, b=f.querySelector('button[type=submit]');
+  el('loginMsg').textContent='';
+  admLogin(f.pass.value).then(function(){ location.reload() })
+   .catch(function(e){ el('loginMsg').textContent=typeof e==='string'?e:'Ошибка'; if(b){b.disabled=false;b.textContent='Войти'} });
+}
+function doLogout(){ admLogout(); location.reload(); }
+
+function stLabel(s){ return s==='delivered'?'✅ Доставлен':s==='cancelled'?'❌ Отменён':s==='processing'?'🚚 В доставке':'⏳ Ожидает' }
+function stCls(s){ return s==='delivered'?'st-ok':s==='cancelled'?'st-bad':s==='processing'?'st-run':'st-wait' }
+
+function setStatus(id, st){
+  var btns=el('ordList').querySelectorAll('button[data-id="'+id+'"]');
+  btns.forEach(function(b){ b.disabled=true });
+  var arr=ADM_ORDERS;
+  for(var i=0;i<arr.length;i++){
+    if(arr[i]&&arr[i].id===id){ arr[i].status=st; arr[i].statusTs=Date.now(); break }
+  }
+  admSaveOrders(arr).then(function(){ loadAll(); }).catch(function(){
+    alert('Не удалось сохранить статус — проверь связь'); loadAll();
+  });
+}
+
+function renderOrders(){
+  var wrap=el('ordList'); if(!wrap) return;
+  var list=(ADM_ORDERS||[]).filter(Boolean).slice().sort(function(a,b){ return (b.id||0)-(a.id||0) });
+  if(!list.length){ wrap.innerHTML='<div class="empty">Заказов пока нет</div>'; return }
+  var c={all:list.length,new:0,run:0,done:0};
+  list.forEach(function(o){ if(o.status==='pending')c.new++; else if(o.status==='processing')c.run++; else if(o.status==='delivered')c.done++ });
+  el('stAll').textContent=c.all; el('stNew').textContent=c.new; el('stRun').textContent=c.run; el('stDone').textContent=c.done;
+  wrap.innerHTML=list.map(function(o){
+    var items=(o.items||[]).map(function(it){ return it.name+' × '+it.quantity }).join(', ');
+    var ad=o.address||{};
+    var addr=[ad.street,ad.house,ad.apartment?('кв. '+ad.apartment):'',ad.entrance?('под. '+ad.entrance):'',ad.floor?('эт. '+ad.floor):'',ad.doorCode?('код '+ad.doorCode):''].filter(Boolean).join(', ');
+    var src=o.source==='web'?'<span class="badge-st st-run" style="font-size:10px">САЙТ</span>':'<span class="badge-st st-wait" style="font-size:10px">ПРИЛ.</span>';
+    var acts='';
+    if(o.status==='pending') acts='<button class="btn add" data-id="'+o.id+'" onclick="setStatus('+o.id+',\'processing\')">🚚 В доставку</button><button class="btn gray" data-id="'+o.id+'" onclick="setStatus('+o.id+',\'cancelled\')">❌ Отменить</button>';
+    else if(o.status==='processing') acts='<button class="btn ok" data-id="'+o.id+'" onclick="setStatus('+o.id+',\'delivered\')">✅ Доставлен</button><button class="btn gray" data-id="'+o.id+'" onclick="setStatus('+o.id+',\'cancelled\')">❌ Отменить</button>';
+    return '<div class="card ord">'+
+      '<div class="ord-top"><b>'+(o.orderNumber||o.id)+'</b> '+src+'<span class="badge-st '+stCls(o.status)+'">'+stLabel(o.status)+'</span></div>'+
+      '<div class="ord-date">'+(o.date||'')+' · '+((o.total||0).toLocaleString('ru-RU'))+' ₽'+(o.deliveryTime?' · '+o.deliveryTime:'')+'</div>'+
+      '<div><b>'+(o.userName||'')+'</b> · <a href="tel:'+o.userPhone+'" style="color:var(--text)">'+(o.userPhone||'')+'</a>'+(o.webUser?' · <span style="color:var(--mut);font-size:12px">профиль</span>':'')+'</div>'+
+      '<div class="ord-items">'+items+'</div>'+
+      '<div class="ord-addr">📍 '+addr+'</div>'+
+      (o.comment?'<div class="ord-addr">💬 '+o.comment+'</div>':'')+
+      (o.courierName?'<div class="ord-addr">🚚 '+o.courierName+'</div>':'')+
+      (acts?'<div class="ord-actions">'+acts+'</div>':'')+
+    '</div>';
+  }).join('');
+}
+
+function renderProfiles(){
+  fbGet('webusers').then(function(wu){
+    var wrap=el('profList'); if(!wrap) return;
+    var keys=wu?Object.keys(wu):[];
+    el('profCount').textContent=keys.length?('· '+keys.length):'';
+    if(!keys.length){ wrap.innerHTML='<div class="empty">Профилей пока нет</div>'; return }
+    wrap.innerHTML='<div class="orders-track">'+keys.map(function(k){
+      var p=wu[k]||{};
+      var addr=(p.addrs||[]).map(function(a){ return [a.street,a.house,a.apartment?('кв. '+a.apartment):''].filter(Boolean).join(' ') }).join(' · ');
+      return '<div class="card ord">'+
+        '<div class="ord-top"><b>'+(p.name||'?')+'</b></div>'+
+        '<div class="ord-addr">📞 +'+p.phone+'</div>'+
+        (addr?'<div class="ord-addr">📍 '+addr+'</div>':'')+
+        '<div class="ord-addr">📦 заказов: '+((p.orders||[]).length)+'</div>'+
+      '</div>';
+    }).join('')+'</div>';
+  }).catch(function(){ el('profList').innerHTML='<div class="empty">Не удалось загрузить профили</div>' });
+}
+
+function loadAll(){
+  fbGet('orders').then(function(all){
+    ADM_ORDERS=Array.isArray(all)?all:[];
+    renderOrders();
+  }).catch(function(){ el('ordList').innerHTML='<div class="empty">Нет связи с базой</div>' });
+  renderProfiles();
+}
+
+window.pageInit=function(){
+  if(admSess()){ show('panel'); loadAll(); return }
+  admExists().then(function(ex){ show(ex?'login':'setup') })
+   .catch(function(){ show('setup') });
+};
+</script>
+<script src="js/shop.js?v=4"></script>
+</body>
+</html>
