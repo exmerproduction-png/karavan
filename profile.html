@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Профиль — КАРАВАН | Вход и регистрация</title>
 <meta name="description" content="Профиль КАРАВАН: вход по номеру телефона, история заказов на любом устройстве, сохранённые адреса доставки.">
-<link rel="stylesheet" href="css/style.css?v=4">
+<link rel="stylesheet" href="css/style.css?v=5">
 </head>
 <body>
 
@@ -20,8 +20,10 @@
     <a href="contacts.html">Контакты</a>
     <a href="orders.html">Мои заказы</a>
     <a class="on" href="profile.html">Профиль</a>
+    <a href="admin.html">Админ</a>
   </nav>
   <a class="cart-btn" href="cart.html">🛒<i id="cartN" style="display:none">0</i></a>
+  <button class="burger" id="burger" aria-label="Меню"><span></span><span></span><span></span></button>
 </div></header>
 
 <section class="phead"><div class="container">
@@ -147,6 +149,6 @@ function loadProfile(){
 }
 window.pageInit=function(){ loadProfile(); };
 </script>
-<script src="js/shop.js?v=4"></script>
+<script src="js/shop.js?v=5"></script>
 </body>
 </html>
