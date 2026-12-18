@@ -7,8 +7,14 @@
 
 var FB_DB = 'https://karavanvoda-default-rtdb.firebaseio.com';
 var FB_SECRET = 'tjJmD55bCxynpwz4jshqk7g3eKHvX6kVTTb9DSH5';
-var PHONE = '+79634296614';           /* Эльдар — реальный телефон из профиля */
-var PHONE_HUMAN = '+7 963 429-66-14';
+/* Диспетчерская (с офиц. сайта karavanvoda.ru) */
+var TEL = '+79640053282';
+var TEL_HUMAN = '8 (964) 005-32-82';
+var DISP_SHORT = '3-28-2';
+var ORDERS_KEY = 'kv_web_orders';
+var ADDR_KEY = 'kv_web_addr';
+var STATUS_MAP = {pending:'⏳ Ожидает', processing:'🚚 В доставке', delivered:'✅ Доставлен', cancelled:'❌ Отменён'};
+function orderStatusText(s){ return STATUS_MAP[s] || s || '⏳ Ожидает' }
 
 /* Базовый каталог — как в приложении (PRODUCTS в index.html) */
 var BASE_PRODUCTS = [
@@ -178,6 +184,46 @@ function buildOrder(f){
   };
 }
 
+/* история заказов с живым статусом из базы */
+function renderOrders(){
+  var wrap=document.getElementById('ordersList'); if(!wrap) return;
+  var local=getWebOrders();
+  if(!local.length){
+    wrap.innerHTML='<div class="empty">📦 Заказов пока нет<br><br><a class="btn" href="catalog.html">Сделать первый заказ</a></div>';
+    return;
+  }
+  wrap.innerHTML='<div class="orders-track"><div class="track-hint">Статусы обновляются live из нашей системы</div>'+local.map(function(o){
+    var st=orderStatusText(o.liveStatus||o.status);
+    var cls=(o.liveStatus||o.status)==='delivered'?'st-ok':(o.liveStatus||o.status)==='cancelled'?'st-bad':(o.liveStatus||o.status)==='processing'?'st-run':'st-wait';
+    var items=(o.items||[]).map(function(it){ return it.name+' × '+it.quantity }).join(', ');
+    var ad=o.address||{};
+    var addr=[ad.street,ad.house,ad.apartment?('кв. '+ad.apartment):'',ad.floor?('эт. '+ad.floor):''].filter(Boolean).join(', ');
+    return '<div class="card ord">'+
+      '<div class="ord-top"><b>'+o.num+'</b><span class="badge-st '+cls+'">'+st+'</span></div>'+
+      '<div class="ord-date">'+(o.date||'')+' · '+fmt(o.total)+(o.when?' · '+o.when:'')+'</div>'+
+      '<div class="ord-items">'+items+'</div>'+
+      '<div class="ord-addr">📍 '+addr+'</div>'+
+      (o.courierName?'<div class="ord-addr">🚚 Курьер: '+o.courierName+'</div>':'')+
+      '<div class="ord-actions"><button class="btn add" onclick="repeatOrder('+o.id+')">🔁 Повторить заказ</button>'+
+      '<a class="btn ghost" href="tel:'+TEL+'">Позвонить</a></div>'+
+    '</div>';}).join('')+'</div>';
+  /* живые статусы */
+  fbGet('orders').then(function(all){
+    if(!Array.isArray(all)) return;
+    var changed=false;
+    local.forEach(function(o){
+      var live=all.find(function(x){ return x && x.id===o.id });
+      if(live && (live.status!==o.liveStatus || live.courierName!==o.courierName)){
+        o.liveStatus=live.status; o.courierName=live.courierName; changed=true;
+      }
+    });
+    if(changed){
+      try{ localStorage.setItem(ORDERS_KEY, JSON.stringify(local)) }catch(e){}
+      renderOrders();
+    }
+  }).catch(function(){});
+}
+
 function sendOrderToCloud(order, ok, fail){
   var p = fbGet('orders').then(function(orders){
     if(!Array.isArray(orders)) orders=[];
@@ -208,7 +254,30 @@ function submitOrder(ev){
   });
 }
 
+function saveOrderLocal(order){
+  try{
+    var q=JSON.parse(localStorage.getItem(ORDERS_KEY))||[];
+    q.unshift({id:order.id, num:order.orderNumber, total:order.total, date:order.date, when:order.deliveryTime,
+      items:order.items, address:order.address, status:order.status, phone:order.userPhone});
+    localStorage.setItem(ORDERS_KEY, JSON.stringify(q.slice(0,40)));
+    localStorage.setItem(ADDR_KEY, JSON.stringify(order.address));
+    try{ localStorage.setItem('kv_web_name', order.userName.replace(/^Сайт:\s*/,'')); }catch(e){}
+    try{ localStorage.setItem('kv_web_phone', order.userPhone); }catch(e){}
+  }catch(e){}
+}
+function getWebOrders(){ try{ return JSON.parse(localStorage.getItem(ORDERS_KEY))||[] }catch(e){ return [] } }
+function getSavedAddr(){ try{ return JSON.parse(localStorage.getItem(ADDR_KEY))||null }catch(e){ return null } }
+function repeatOrder(id){
+  var o=getWebOrders().find(function(x){ return x.id===id });
+  if(!o) return;
+  var c={};
+  (o.items||[]).forEach(function(it){ c[it.id]=it.quantity });
+  cartSet(c);
+  toast('Товары добавлены в корзину — проверьте и оформите');
+  setTimeout(function(){ location.href='cart.html' },600);
+}
 function showOrderDone(order){
+  saveOrderLocal(order);
   cartClear();
   var done=document.getElementById('cartDone'), box=document.getElementById('cartBox'), ff=document.getElementById('orderForm'), tt=document.getElementById('cartTotal');
   if(ff) ff.style.display='none';
@@ -218,9 +287,9 @@ function showOrderDone(order){
   done.style.display='block';
   done.innerHTML='<div class="ok-box"><div class="big">✅</div>'+
     '<h2 style="margin:8px 0 6px">Заказ '+order.orderNumber+' принят!</h2>'+
-    '<p style="color:var(--mut)">Сумма: <b style="color:var(--text)">'+fmt(order.total)+'</b> · '+order.deliveryTime+'<br>'+
-    'Мы позвоним на '+order.userPhone+' для подтверждения.</p>'+
-    '<br><a class="btn" href="catalog.html">Заказать ещё</a> <a class="btn ghost" href="tel:'+PHONE+'">Позвонить</a></div>';
+    '<p style="color:var(--mut)">Сумма: <b style="color:var(--text)">'+fmt(order.total)+'</b> · '+order.deliveryTime+'</p>'+
+    '<p style="margin-top:8px">Статус всегда видно на странице «Мои заказы».</p>'+
+    '<br><a class="btn" href="orders.html">Мои заказы</a> <a class="btn ghost" href="catalog.html">Заказать ещё</a></div>';
   done.scrollIntoView({behavior:'smooth'});
 }
 
